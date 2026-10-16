@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MenuMind</title>
+    <link rel="stylesheet" href="./css/style.css" />
+    <script src="./js/app.js" defer></script>
+  </head>
+
+  <body>
+    <header class="site-header">
+      <a class="logo" href="#">MenuMind</a>
+
+      <nav class="navigation">
+        <a href="#anasayfa">Ana Sayfa</a>
+        <a href="#nasil-calisir">Nasıl Çalışır</a>
+        <a href="#oneriler">Öneriler</a>
+      </nav>
+
+      <button class="login-button" type="button">Giriş Yap</button>
+    </header>
+    <section id="menu" class="section">
+  <p class="eyebrow">Restoran menüsü</p>
+  <h2>Menüdeki ürünler</h2>
+
+  <div id="menu-list" class="menu-grid"></div>
+</section>
+
+    <main id="anasayfa">
+      <section class="hero">
+        <div class="hero-content">
+          <p class="eyebrow">Akıllı restoran deneyimi</p>
+          <h1>Menüde kaybolmadan sana uygun olanı bul.</h1>
+          <p class="hero-text">
+            Damak zevkine, beslenme tercihine ve kaçınmak istediğin
+            içeriklere göre restoran menüsünden sana özel öneriler al.
+          </p>
+
+          <a class="primary-button" href="#oneriler">Yemek önerisi al</a>
+        </div>
+
+        <div class="hero-card">
+          <p class="card-label">MenuMind önerisi</p>
+          <h2>Bugün ne yemek istersin?</h2>
+          <p>
+            Tercihlerini yaz, menüdeki en uygun seçenekleri birlikte bulalım.
+          </p>
+        </div>
+      </section>
+
+      <section id="nasil-calisir" class="section">
+        <p class="eyebrow">Nasıl çalışır?</p>
+        <h2>Üç adımda daha kolay seçim</h2>
+
+        <div class="steps">
+          <article class="step-card">
+            <span>1</span>
+            <h3>Tercihini belirt</h3>
+            <p>Nasıl bir yemek istediğini veya kaçınmak istediğin içeriği yaz.</p>
+          </article>
+
+          <article class="step-card">
+            <span>2</span>
+            <h3>Önerini al</h3>
+            <p>MenuMind, restoranın menüsünden uygun seçenekleri sunar.</p>
+          </article>
+
+          <article class="step-card">
+            <span>3</span>
+            <h3>Garsona söyle</h3>
+            <p>Beğendiğin ürünü garsona söyleyerek siparişini oluştur.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="oneriler" class="section recommendation-section">
+        <p class="eyebrow">Tercihini seç</p>
+        <h2>Sana uygun bir başlangıç bulalım</h2>
+
+        <div class="preference-grid">
+          <button class="preference-button" type="button" data-preference="hafif">
+            Hafif bir şey istiyorum
+          </button>
+
+          <button class="preference-button" type="button" data-preference="doyurucu">
+            Doyurucu bir şey istiyorum
+          </button>
+
+          <button class="preference-button" type="button" data-preference="vegan">
+            Vegan seçenek arıyorum
+          </button>
+
+          <button class="preference-button" type="button" data-preference="pisimis">
+            Çiğ balık içermesin
+          </button>
+        </div>
+
+        <p id="preference-message" class="preference-message">
+          Bir tercih seçerek öneri sürecini başlatabilirsin.
+        </p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>MenuMind - Akıllı Restoran Menü Asistanı ve Garson Otomasyonu</p>
+    </footer>
+  </body>
+</html>

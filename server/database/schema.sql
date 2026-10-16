@@ -1,0 +1,96 @@
+CREATE TABLE IF NOT EXISTS roles (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(30) NOT NULL UNIQUE
+);
+
+INSERT INTO roles (name)
+VALUES
+  ('musteri'),
+  ('garson'),
+  ('yonetici')
+ON CONFLICT (name) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS users (
+  id SERIAL PRIMARY KEY,
+  role_id INTEGER NOT NULL REFERENCES roles(id),
+  full_name VARCHAR(100) NOT NULL,
+  email VARCHAR(120) NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  phone VARCHAR(20),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS restaurant_tables (
+  id SERIAL PRIMARY KEY,
+  table_number INTEGER NOT NULL UNIQUE,
+  capacity INTEGER NOT NULL CHECK (capacity > 0),
+  status VARCHAR(20) NOT NULL DEFAULT 'bos'
+    CHECK (status IN ('bos', 'dolu', 'rezerve'))
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(80) NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS products (
+  id SERIAL PRIMARY KEY,
+  category_id INTEGER REFERENCES categories(id),
+  name VARCHAR(120) NOT NULL,
+  description TEXT,
+  price NUMERIC(10, 2) NOT NULL CHECK (price >= 0),
+  is_available BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS allergens (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(80) NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS product_allergens (
+  product_id INTEGER REFERENCES products(id) ON DELETE CASCADE,
+  allergen_id INTEGER REFERENCES allergens(id) ON DELETE CASCADE,
+  PRIMARY KEY (product_id, allergen_id)
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id SERIAL PRIMARY KEY,
+  customer_id INTEGER REFERENCES users(id),
+  waiter_id INTEGER REFERENCES users(id),
+  restaurant_table_id INTEGER NOT NULL REFERENCES restaurant_tables(id),
+  status VARCHAR(30) NOT NULL DEFAULT 'acik'
+    CHECK (status IN ('acik', 'hazirlaniyor', 'tamamlandi', 'odendi', 'iptal')),
+  total_amount NUMERIC(10, 2) NOT NULL DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  closed_at TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS order_items (
+  id SERIAL PRIMARY KEY,
+  order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  unit_price NUMERIC(10, 2) NOT NULL CHECK (unit_price >= 0),
+  note TEXT
+);
+
+CREATE TABLE IF NOT EXISTS reviews (
+  id SERIAL PRIMARY KEY,
+  customer_id INTEGER NOT NULL REFERENCES users(id),
+  product_id INTEGER REFERENCES products(id),
+  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  comment TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS campaigns (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  description TEXT,
+  discount_percent NUMERIC(5, 2) NOT NULL
+    CHECK (discount_percent > 0 AND discount_percent <= 100),
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE
+);
