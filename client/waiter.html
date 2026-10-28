@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Garson Paneli | MenuMind</title>
+    <link rel="stylesheet" href="./css/style.css">
+  </head>
+
+  <body class="waiter-page">
+    <header class="staff-header">
+      <a class="brand" href="/">
+        <span class="brand-mark">M</span>
+        <span>MenuMind</span>
+      </a>
+
+      <div class="staff-header-actions">
+        <a href="/" class="staff-menu-link">Müşteri Menüsü</a>
+        <button id="logout-button" class="logout-button" type="button">
+          Çıkış yap
+        </button>
+      </div>
+    </header>
+
+    <main class="waiter-main">
+      <section class="waiter-welcome">
+        <div>
+          <p class="eyebrow">GARSON PANELİ</p>
+          <h1>Merhaba, <span id="staff-name">...</span></h1>
+          <p>Gelen siparişleri takip et ve müşterilere zamanında ulaştır.</p>
+        </div>
+
+        <button id="refresh-orders-button" class="refresh-button" type="button">
+          ↻ Yenile
+        </button>
+      </section>
+
+      <section class="waiter-stats">
+        <article>
+          <span>Yeni sipariş</span>
+          <strong id="new-order-count">0</strong>
+        </article>
+
+        <article>
+          <span>Hazırlanıyor</span>
+          <strong id="preparing-order-count">0</strong>
+        </article>
+
+        <article>
+          <span>Hazır</span>
+          <strong id="ready-order-count">0</strong>
+        </article>
+
+        <article>
+          <span>Toplam açık sipariş</span>
+          <strong id="total-order-count">0</strong>
+        </article>
+      </section>
+
+      <section class="orders-section">
+        <div class="orders-heading">
+          <div>
+            <p class="eyebrow">CANLI SİPARİŞLER</p>
+            <h2>Sipariş akışı</h2>
+          </div>
+
+          <div id="order-filters" class="order-filters">
+            <button class="active" data-filter="all" type="button">Tümü</button>
+            <button data-filter="yeni" type="button">Yeni</button>
+            <button data-filter="hazırlanıyor" type="button">Hazırlanan</button>
+            <button data-filter="hazır" type="button">Hazır</button>
+          </div>
+        </div>
+
+        <p id="waiter-message" class="waiter-message" aria-live="polite"></p>
+
+        <div id="waiter-orders" class="waiter-orders"></div>
+      </section>
+    </main>
+
+    <script src="/js/waiter.js?v=2"></script>
+  </body>
+</html>

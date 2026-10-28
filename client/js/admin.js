@@ -1,0 +1,672 @@
+const adminName = document.getElementById("admin-name");
+const adminRefresh = document.getElementById("admin-refresh");
+const adminLogout = document.getElementById("admin-logout");
+
+const metricRevenue = document.getElementById("metric-revenue");
+const metricActiveOrders = document.getElementById("metric-active-orders");
+const metricEmptyTables = document.getElementById("metric-empty-tables");
+const metricPreparingOrders = document.getElementById(
+  "metric-preparing-orders"
+);
+
+const orderStatusSummary = document.getElementById("order-status-summary");
+const adminTableList = document.getElementById("admin-table-list");
+const tableTotalLabel = document.getElementById("table-total-label");
+const recentOrdersList = document.getElementById("recent-orders-list");
+const adminProductsList = document.getElementById("admin-products-list");
+
+
+const addProductButton = document.getElementById("add-product-button");
+const productModal = document.getElementById("product-modal");
+const closeProductModal = document.getElementById("close-product-modal");
+const productModalTitle = document.getElementById("product-modal-title");
+const productForm = document.getElementById("product-form");
+const productName = document.getElementById("product-name");
+const productDescription = document.getElementById("product-description");
+const productPrice = document.getElementById("product-price");
+const productCategory = document.getElementById("product-category");
+const productCuisine = document.getElementById("product-cuisine");
+const productAllergens = document.getElementById("product-allergens");
+const saveProductButton = document.getElementById("save-product-button");
+const addTableButton = document.getElementById("add-table-button");
+const tableModal = document.getElementById("table-modal");
+const closeTableModal = document.getElementById("close-table-modal");
+const tableForm = document.getElementById("table-form");
+const tableNumberInput = document.getElementById("table-number-input");
+const tableCapacityInput = document.getElementById("table-capacity-input");
+const reportPaymentCount = document.getElementById("report-payment-count");
+const reportAveragePayment = document.getElementById(
+  "report-average-payment"
+);
+const reportCancelledOrders = document.getElementById(
+  "report-cancelled-orders"
+);
+const reportCancelledAmount = document.getElementById(
+  "report-cancelled-amount"
+);
+const dailySalesChart = document.getElementById("daily-sales-chart");
+const topProductsList = document.getElementById("top-products-list");
+
+let editingProduct = null;
+let productFormData = null;
+
+const formatPrice = (value) =>
+  `${Number(value || 0).toLocaleString("tr-TR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} TL`;
+
+const escapeHtml = (value = "") =>
+  String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+
+const statusLabels = {
+  yeni: "Yeni",
+  hazırlanıyor: "Hazırlanıyor",
+  hazır: "Hazır",
+  "teslim edildi": "Teslim edildi",
+  "hesap istendi": "Hesap istendi",
+  odendi: "Ödendi",
+  iptal: "İptal",
+  bos: "Boş",
+  dolu: "Dolu",
+  rezerve: "Rezerve",
+};
+
+async function getJson(url, options = {}) {
+  const response = await fetch(url, options);
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "İşlem gerçekleştirilemedi.");
+  }
+
+  return data;
+}
+
+async function checkAdminSession() {
+  try {
+    const data = await getJson("/api/auth/me");
+
+    if (!data.user || data.user.role !== "admin") {
+      window.location.href = "/login.html";
+      return false;
+    }
+
+    adminName.textContent = data.user.fullName;
+    return true;
+  } catch {
+    window.location.href = "/login.html";
+    return false;
+  }
+}
+
+function renderDashboard(data) {
+  const summary = data.orderSummary || {};
+  const tables = data.tableSummary || {};
+
+  metricRevenue.textContent = formatPrice(data.totalRevenue);
+  metricActiveOrders.textContent = summary.active_orders || 0;
+  metricEmptyTables.textContent = tables.bos || 0;
+  metricPreparingOrders.textContent = summary.preparing_orders || 0;
+
+  const cards = [
+    ["Yeni", summary.new_orders || 0, "new"],
+    ["Hazırlanıyor", summary.preparing_orders || 0, "preparing"],
+    ["Hazır", summary.ready_orders || 0, "ready"],
+    ["Hesap istendi", summary.bill_requested_orders || 0, "bill"],
+  ];
+
+  orderStatusSummary.innerHTML = cards
+    .map(
+      ([label, count, type]) => `
+        <div class="order-status-card order-status-card--${type}">
+          <span>${label}</span>
+          <strong>${count}</strong>
+        </div>
+      `
+    )
+    .join("");
+
+  const recentOrders = data.recentOrders || [];
+
+  recentOrdersList.innerHTML = recentOrders.length
+    ? recentOrders
+        .map(
+          (order) => `
+            <tr>
+              <td><strong>#${order.id}</strong></td>
+              <td>Masa ${order.table_number}</td>
+              <td>
+                <span class="admin-status admin-status--${String(
+                  order.status
+                ).replaceAll(" ", "-")}">
+                  ${statusLabels[order.status] || order.status}
+                </span>
+              </td>
+              <td>${formatPrice(order.total_amount)}</td>
+              <td>${new Date(order.created_at).toLocaleString("tr-TR", {
+                day: "2-digit",
+                month: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit",
+              })}</td>
+            </tr>
+          `
+        )
+        .join("")
+    : `
+      <tr>
+        <td colspan="5">Henüz sipariş kaydı bulunmuyor.</td>
+      </tr>
+    `;
+}
+
+function renderTables(tables) {
+  tableTotalLabel.textContent = `${tables.length} masa`;
+
+  adminTableList.innerHTML = tables
+    .map(
+      (table) => `
+        <article class="admin-table-card admin-table-card--${table.status}">
+          <div>
+            <span>Masa ${table.table_number}</span>
+            <strong>${table.capacity} kişilik</strong>
+          </div>
+
+          <div class="admin-table-card__right">
+            <span class="admin-status admin-status--${table.status}">
+              ${statusLabels[table.status] || table.status}
+            </span>
+            <small>${table.active_orders} aktif sipariş</small>
+          </div>
+
+          <div class="admin-table-card__actions">
+            <a
+              class="admin-qr-button"
+              href="/api/tables/${table.table_number}/qr-image"
+              target="_blank"
+              rel="noopener"
+            >
+              QR görüntüle
+            </a>
+
+            <a
+              class="admin-qr-download"
+              href="/api/tables/${table.table_number}/qr-image"
+              download="menumind-masa-${table.table_number}-qr.png"
+            >
+              İndir
+            </a>
+
+            <button
+              class="admin-table-capacity"
+              data-table-action="capacity"
+              data-table-id="${table.id}"
+              data-table-number="${table.table_number}"
+              data-table-capacity="${table.capacity}"
+              type="button"
+            >
+              Kapasite düzenle
+            </button>
+          </div>
+        </article>
+      `
+    )
+    .join("");
+}
+function renderReports(reports) {
+  const overview = reports.overview || {};
+  const cancellations = reports.cancellations || {};
+  const dailySales = reports.dailySales || [];
+  const topProducts = reports.topProducts || [];
+
+  reportPaymentCount.textContent = overview.payment_count || 0;
+  reportAveragePayment.textContent = formatPrice(overview.average_payment);
+  reportCancelledOrders.textContent = cancellations.cancelled_orders || 0;
+  reportCancelledAmount.textContent = `${formatPrice(
+    cancellations.cancelled_amount
+  )} tutarında iptal`;
+
+  if (!dailySales.length) {
+    dailySalesChart.innerHTML = `
+      <p class="report-empty">Henüz ödeme verisi bulunmuyor.</p>
+    `;
+  } else {
+    const maximumRevenue = Math.max(
+      ...dailySales.map((sale) => Number(sale.revenue))
+    );
+
+    dailySalesChart.innerHTML = dailySales
+      .slice()
+      .reverse()
+      .map((sale) => {
+        const percentage =
+          maximumRevenue > 0
+            ? Math.max(8, (Number(sale.revenue) / maximumRevenue) * 100)
+            : 8;
+
+        return `
+          <div class="sales-bar-item">
+            <div class="sales-bar-value">${formatPrice(sale.revenue)}</div>
+            <div class="sales-bar-track">
+              <div
+                class="sales-bar-fill"
+                style="height: ${percentage}%"
+              ></div>
+            </div>
+            <span>${sale.sales_date}</span>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  if (!topProducts.length) {
+    topProductsList.innerHTML = `
+      <p class="report-empty">Henüz tamamlanmış sipariş bulunmuyor.</p>
+    `;
+  } else {
+    topProductsList.innerHTML = topProducts
+      .map(
+        (product, index) => `
+          <article class="top-product-item">
+            <span class="top-product-rank">${index + 1}</span>
+            <div>
+              <strong>${escapeHtml(product.name)}</strong>
+              <small>${product.total_quantity} adet satıldı</small>
+            </div>
+            <b>${formatPrice(product.total_revenue)}</b>
+          </article>
+        `
+      )
+      .join("");
+  }
+}
+
+function renderProducts(products) {
+  adminProductsList.innerHTML = products
+    .map((product) => {
+      const allergens = Array.isArray(product.allergens)
+        ? product.allergens.map((allergen) => allergen.name).join(", ")
+        : "";
+
+      return `
+        <article class="admin-product-card ${
+          product.is_available ? "" : "admin-product-card--closed"
+        }">
+          <div class="admin-product-card__info">
+            <p>${escapeHtml(product.cuisine || "Diğer")} · ${escapeHtml(
+        product.category || "Genel"
+      )}</p>
+            <h3>${escapeHtml(product.name)}</h3>
+            <span>${formatPrice(product.price)}</span>
+            <small>
+              ${
+                allergens
+                  ? `Alerjen: ${escapeHtml(allergens)}`
+                  : "Belirtilen alerjen yok."
+              }
+            </small>
+          </div>
+
+          <div class="admin-product-card__actions">
+            <button
+              class="admin-product-edit"
+              data-action="edit"
+              data-product-id="${product.id}"
+              type="button"
+            >
+              Düzenle
+            </button>
+
+            <button
+              class="product-availability-button ${
+                product.is_available
+                  ? "product-availability-button--open"
+                  : "product-availability-button--closed"
+              }"
+              data-action="availability"
+              data-product-id="${product.id}"
+              data-is-available="${product.is_available}"
+              type="button"
+            >
+              ${product.is_available ? "Satışa açık" : "Satışa kapalı"}
+            </button>
+
+            <button
+              class="admin-product-delete"
+              data-action="delete"
+              data-product-id="${product.id}"
+              data-product-name="${escapeHtml(product.name)}"
+              type="button"
+            >
+              Menüden kaldır
+            </button>
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+}
+
+async function loadAdminData() {
+  adminRefresh.disabled = true;
+  adminRefresh.textContent = "Yükleniyor...";
+
+  try {
+    const [dashboardData, productsData, tablesData, reportsData] =
+  await Promise.all([
+      getJson("/api/admin/dashboard"),
+      getJson("/api/admin/product-management"),
+      getJson("/api/admin/table-management"),
+      getJson("/api/admin/reports"),
+    ]);
+
+    renderDashboard(dashboardData);
+    renderProducts(productsData.products || []);
+    renderTables(tablesData.tables || []);
+    renderReports(reportsData);
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    adminRefresh.disabled = false;
+    adminRefresh.textContent = "↻ Verileri yenile";
+  }
+}
+
+async function loadProductFormData() {
+  if (productFormData) {
+    return productFormData;
+  }
+
+  productFormData = await getJson("/api/admin/product-form-data");
+  return productFormData;
+}
+
+async function openProductModal(product = null) {
+  editingProduct = product;
+  productModal.hidden = false;
+  document.body.style.overflow = "hidden";
+
+  productModalTitle.textContent = product
+    ? `${product.name} ürününü düzenle`
+    : "Yeni ürün ekle";
+
+  saveProductButton.textContent = product ? "Değişiklikleri kaydet" : "Ürünü kaydet";
+
+  try {
+    const data = await loadProductFormData();
+
+    productCategory.innerHTML = `
+      <option value="">Kategori seç</option>
+      ${data.categories
+        .map(
+          (category) =>
+            `<option value="${category.id}">${escapeHtml(category.name)}</option>`
+        )
+        .join("")}
+    `;
+
+    productCuisine.innerHTML = `
+      <option value="">Mutfak seç</option>
+      ${data.cuisines
+        .map(
+          (cuisine) =>
+            `<option value="${cuisine.id}">${escapeHtml(cuisine.name)}</option>`
+        )
+        .join("")}
+    `;
+
+    const selectedAllergens = new Set(
+      (product?.allergens || []).map((allergen) => Number(allergen.id))
+    );
+
+    productAllergens.innerHTML = data.allergens
+      .map(
+        (allergen) => `
+          <label class="product-allergen-option">
+            <input
+              type="checkbox"
+              name="allergen"
+              value="${allergen.id}"
+              ${selectedAllergens.has(Number(allergen.id)) ? "checked" : ""}
+            />
+            <span>${escapeHtml(allergen.name)}</span>
+          </label>
+        `
+      )
+      .join("");
+
+    productName.value = product?.name || "";
+    productDescription.value = product?.description || "";
+    productPrice.value = product?.price || "";
+    productCategory.value = product?.category_id || "";
+    productCuisine.value = product?.cuisine_id || "";
+  } catch (error) {
+    alert(error.message);
+    closeProductModalWindow();
+  }
+}
+
+function closeProductModalWindow() {
+  productModal.hidden = true;
+  document.body.style.overflow = "";
+  productForm.reset();
+  editingProduct = null;
+}
+
+addProductButton.addEventListener("click", () => openProductModal());
+
+closeProductModal.addEventListener("click", closeProductModalWindow);
+
+document.querySelectorAll("[data-close-product-modal]").forEach((element) => {
+  element.addEventListener("click", closeProductModalWindow);
+});
+
+productForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const allergenIds = [
+    ...document.querySelectorAll('input[name="allergen"]:checked'),
+  ].map((input) => Number(input.value));
+
+  const payload = {
+    name: productName.value.trim(),
+    description: productDescription.value.trim(),
+    price: Number(productPrice.value),
+    categoryId: Number(productCategory.value),
+    cuisineId: Number(productCuisine.value),
+    allergenIds,
+  };
+
+  saveProductButton.disabled = true;
+  saveProductButton.textContent = "Kaydediliyor...";
+
+  try {
+    const url = editingProduct
+      ? `/api/admin/products/${editingProduct.id}`
+      : "/api/admin/products";
+
+    const method = editingProduct ? "PUT" : "POST";
+
+    const data = await getJson(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    alert(data.message);
+    closeProductModalWindow();
+    await loadAdminData();
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    saveProductButton.disabled = false;
+    saveProductButton.textContent = editingProduct
+      ? "Değişiklikleri kaydet"
+      : "Ürünü kaydet";
+  }
+});
+
+adminProductsList.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-action]");
+
+  if (!button) {
+    return;
+  }
+
+  const productId = Number(button.dataset.productId);
+  const action = button.dataset.action;
+
+  try {
+    if (action === "edit") {
+      const productsData = await getJson("/api/admin/product-management");
+      const product = productsData.products.find(
+        (item) => Number(item.id) === productId
+      );
+
+      if (product) {
+        openProductModal(product);
+      }
+
+      return;
+    }
+
+    if (action === "availability") {
+      const currentState = button.dataset.isAvailable === "true";
+
+      await getJson(`/api/admin/products/${productId}/availability`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isAvailable: !currentState }),
+      });
+
+      await loadAdminData();
+      return;
+    }
+
+    if (action === "delete") {
+      const productName = button.dataset.productName;
+
+      const confirmed = window.confirm(
+        `"${productName}" müşteri menüsünden kaldırılsın mı?\n\nGeçmiş sipariş kayıtları silinmez.`
+      );
+
+      if (!confirmed) {
+        return;
+      }
+
+      const data = await getJson(`/api/admin/products/${productId}`, {
+        method: "DELETE",
+      });
+
+      alert(data.message);
+      await loadAdminData();
+    }
+  } catch (error) {
+    alert(error.message);
+  }
+});
+function openTableModal() {
+  tableForm.reset();
+  tableModal.hidden = false;
+  document.body.style.overflow = "hidden";
+}
+
+function closeTableModalWindow() {
+  tableModal.hidden = true;
+  document.body.style.overflow = "";
+  tableForm.reset();
+}
+
+addTableButton.addEventListener("click", openTableModal);
+closeTableModal.addEventListener("click", closeTableModalWindow);
+
+document.querySelectorAll("[data-close-table-modal]").forEach((element) => {
+  element.addEventListener("click", closeTableModalWindow);
+});
+
+tableForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const tableNumber = Number(tableNumberInput.value);
+  const capacity = Number(tableCapacityInput.value);
+
+  try {
+    const data = await getJson("/api/admin/tables", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tableNumber, capacity }),
+    });
+
+    alert(data.message);
+    closeTableModalWindow();
+    await loadAdminData();
+  } catch (error) {
+    alert(error.message);
+  }
+});
+
+adminTableList.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-table-action]");
+
+  if (!button || button.dataset.tableAction !== "capacity") {
+    return;
+  }
+
+  const tableId = Number(button.dataset.tableId);
+  const tableNumber = button.dataset.tableNumber;
+  const currentCapacity = button.dataset.tableCapacity;
+
+  const answer = window.prompt(
+    `Masa ${tableNumber} için yeni kişi kapasitesini gir:`,
+    currentCapacity
+  );
+
+  if (answer === null) {
+    return;
+  }
+
+  const capacity = Number(answer);
+
+  if (!Number.isInteger(capacity) || capacity <= 0) {
+    alert("Kapasite pozitif tam sayı olmalıdır.");
+    return;
+  }
+
+  try {
+    const data = await getJson(`/api/admin/tables/${tableId}/capacity`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ capacity }),
+    });
+
+    alert(data.message);
+    await loadAdminData();
+  } catch (error) {
+    alert(error.message);
+  }
+});
+
+adminRefresh.addEventListener("click", loadAdminData);
+
+adminLogout.addEventListener("click", async () => {
+  try {
+    await fetch("/api/auth/logout", { method: "POST" });
+  } finally {
+    window.location.href = "/login.html";
+  }
+});
+
+(async () => {
+  const isAdmin = await checkAdminSession();
+
+  if (isAdmin) {
+    loadAdminData();
+  }
+})();

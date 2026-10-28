@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giriş Yap | MenuMind</title>
+    <link rel="stylesheet" href="./css/style.css">
+  </head>
+
+  <body class="staff-login-page">
+    <main class="login-layout">
+      <section class="login-showcase">
+        <a class="brand login-brand" href="/">
+          <span class="brand-mark">M</span>
+          <span>MenuMind</span>
+        </a>
+
+        <p class="eyebrow">RESTORAN EKİBİ</p>
+        <h1>Siparişleri tek ekrandan yönet.</h1>
+
+        <p>
+          Garsonlar gelen siparişleri takip eder, hazırlık durumunu günceller
+          ve müşterinin masa deneyimini yönetir.
+        </p>
+
+        <div class="login-points">
+          <span>✓ Anlık sipariş takibi</span>
+          <span>✓ Masa bazlı görünüm</span>
+          <span>✓ Hazırlık durumu yönetimi</span>
+        </div>
+      </section>
+
+      <section class="login-card">
+        <a class="back-to-menu" href="/">← Müşteri menüsüne dön</a>
+
+        <p class="eyebrow">PERSONEL GİRİŞİ</p>
+        <h2>Tekrar hoş geldin.</h2>
+        <p class="login-help">Garson veya yönetici hesabınla giriş yap.</p>
+
+        <form id="login-form">
+          <label for="email">E-posta adresi</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            placeholder="ornek@menumind.local"
+            autocomplete="email"
+            required
+          >
+
+          <label for="password">Şifre</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            placeholder="Şifreni gir"
+            autocomplete="current-password"
+            required
+          >
+
+          <button id="login-submit-button" class="login-submit-button" type="submit">
+            Giriş yap <span>→</span>
+          </button>
+
+          <p id="login-message" class="login-message" aria-live="polite"></p>
+        </form>
+      </section>
+    </main>
+
+    <script src="./js/login.js"></script>
+  </body>
+</html>

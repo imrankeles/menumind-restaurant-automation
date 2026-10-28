@@ -3,107 +3,370 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MenuMind</title>
-    <link rel="stylesheet" href="./css/style.css" />
-    <script src="./js/app.js" defer></script>
+    <title>MenuMind | Akıllı Restoran Menüsü</title>
+    <link rel="stylesheet" href="css/style.css" />
   </head>
+  <button id="payment-access" class="payment-access" type="button" hidden>
+  <span>₺</span>
+  Hesabım
+</button>
+
+<div id="payment-modal" class="payment-modal" hidden>
+  <div class="payment-modal__backdrop" data-close-payment></div>
+
+  <section
+    class="payment-modal__content"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="payment-modal-title"
+  >
+    <button
+      id="close-payment-modal"
+      class="payment-modal__close"
+      type="button"
+      aria-label="Ödeme penceresini kapat"
+    >
+      ×
+    </button>
+
+    <p class="payment-modal__eyebrow">MASA HESABI</p>
+    <h2 id="payment-modal-title">Hesabın</h2>
+    <p id="payment-table-label" class="payment-modal__table"></p>
+
+    <div id="payment-state" class="payment-state">
+      Hesap bilgisi yükleniyor...
+    </div>
+
+    <form id="demo-payment-form" class="demo-payment-form" hidden>
+      <div class="demo-payment-note">
+        Bu alan proje demosudur. Gerçek kart bilgisi girmeyin.
+      </div>
+
+      <label>
+        Kart üzerindeki ad
+        <input
+          id="demo-card-holder"
+          type="text"
+          placeholder="MENUMIND DEMO"
+          autocomplete="off"
+          required
+        />
+      </label>
+
+      <label>
+        Kart numarası
+        <input
+          id="demo-card-number"
+          type="text"
+          inputmode="numeric"
+          placeholder="4242 4242 4242 4242"
+          maxlength="19"
+          autocomplete="off"
+          required
+        />
+      </label>
+
+      <div class="demo-payment-form__row">
+        <label>
+          Son kullanma
+          <input
+            id="demo-card-expiry"
+            type="text"
+            placeholder="12/30"
+            maxlength="5"
+            autocomplete="off"
+            required
+          />
+        </label>
+
+        <label>
+          CVV
+          <input
+            id="demo-card-cvv"
+            type="password"
+            inputmode="numeric"
+            placeholder="123"
+            maxlength="4"
+            autocomplete="off"
+            required
+          />
+        </label>
+      </div>
+
+      <button id="demo-payment-submit" class="demo-payment-submit" type="submit">
+        Demo ödemeyi tamamla
+      </button>
+    </form>
+  </section>
+</div>
 
   <body>
-    <header class="site-header">
-      <a class="logo" href="#">MenuMind</a>
+   <header class="site-header">
+  <div class="navbar">
+    <a class="brand" href="#" aria-label="MenuMind ana sayfa">
+      <span class="brand-mark">M</span>
+      <span>MenuMind</span>
+    </a>
 
-      <nav class="navigation">
-        <a href="#anasayfa">Ana Sayfa</a>
-        <a href="#nasil-calisir">Nasıl Çalışır</a>
-        <a href="#oneriler">Öneriler</a>
-      </nav>
+    <nav class="main-nav" aria-label="Ana menü">
+      <a href="#assistant">Yapay Zekâ Asistanı</a>
+      <a href="#menu">Menü</a>
+      <a href="#how-it-works">Nasıl Çalışır?</a>
+    </nav>
 
-      <button class="login-button" type="button">Giriş Yap</button>
-    </header>
-    <section id="menu" class="section">
-  <p class="eyebrow">Restoran menüsü</p>
-  <h2>Menüdeki ürünler</h2>
+    <div class="header-actions">
+      <button id="open-cart-button" class="cart-button" type="button">
+        <span>Sepet</span>
+        <span id="cart-count">0</span>
+      </button>
 
-  <div id="menu-list" class="menu-grid"></div>
+      <a class="login-button" href="/login.html">Giriş Yap</a>
+    </div>
+  </div>
+</header>
+
+    <main>
+      <section id="table-session" class="table-session" hidden>
+        <div>
+          <span>Aktif masa</span>
+          <strong id="active-table-number">Masa</strong>
+        </div>
+
+        <p id="table-session-message">
+          QR kod ile masa bağlantısı doğrulandı.
+        </p>
+      </section>
+<section class="hero">
+  <div class="hero-shell hero-recipe">
+    <div class="hero-copy">
+      <p class="eyebrow">KİŞİSELLEŞTİRİLMİŞ RESTORAN DENEYİMİ</p>
+
+      <h1>
+        Bugün ne yemek
+        <span>istediğini söyle.</span>
+      </h1>
+
+      <p class="hero-description">
+        MenuMind; damak zevkine, alerjen bilgilerine ve o anki
+        isteğine göre menüden sana uygun seçenekleri bulur.
+      </p>
+
+      <div class="hero-actions">
+        <a class="primary-button" href="#assistant">
+          Öneri almaya başla
+          <span>→</span>
+        </a>
+
+        <a class="secondary-button" href="#menu">
+          Menüye göz at
+        </a>
+      </div>
+
+      <p class="hero-note">
+        ✦ Alerjen bilgileri · Kişisel öneriler · Masaya hızlı sipariş
+      </p>
+    </div>
+
+    <div class="hero-menu-showcase" aria-label="Menü seçenekleri">
+      <a class="hero-dish-card dish-asian" href="#menu">
+        <div class="dish-content">
+          <span>ASYA MUTFAĞI</span>
+          <strong>Sushi & Noodle</strong>
+        </div>
+      </a>
+
+      <a class="hero-dish-card dish-turkish" href="#menu">
+        <div class="dish-content">
+          <span>TÜRK MUTFAĞI</span>
+          <strong>Geleneksel tatlar</strong>
+        </div>
+      </a>
+
+      <a class="hero-dish-card dish-italian" href="#menu">
+        <div class="dish-content">
+          <span>İTALYAN MUTFAĞI</span>
+          <strong>Pizza & Makarna</strong>
+        </div>
+      </a>
+
+      <div class="hero-menu-badge">
+        <span>YAPAY ZEKÂ</span>
+        <strong>Senin için<br>seçiyor.</strong>
+      </div>
+    </div>
+  </div>
 </section>
+      
 
-    <main id="anasayfa">
-      <section class="hero">
-        <div class="hero-content">
-          <p class="eyebrow">Akıllı restoran deneyimi</p>
-          <h1>Menüde kaybolmadan sana uygun olanı bul.</h1>
-          <p class="hero-text">
-            Damak zevkine, beslenme tercihine ve kaçınmak istediğin
-            içeriklere göre restoran menüsünden sana özel öneriler al.
-          </p>
-
-          <a class="primary-button" href="#oneriler">Yemek önerisi al</a>
-        </div>
-
-        <div class="hero-card">
-          <p class="card-label">MenuMind önerisi</p>
-          <h2>Bugün ne yemek istersin?</h2>
+      <section id="assistant" class="assistant-section">
+        <div class="section-heading">
+          <p class="eyebrow">YAPAY ZEKÂ MENÜ ASİSTANI</p>
+          <h2>Yardım almak ister misin?</h2>
           <p>
-            Tercihlerini yaz, menüdeki en uygun seçenekleri birlikte bulalım.
+            Ne yemek istediğini doğal bir şekilde yaz. MenuMind menüdeki
+            gerçek ürünlerden sana uygun öneriler sunsun.
           </p>
         </div>
-      </section>
 
-      <section id="nasil-calisir" class="section">
-        <p class="eyebrow">Nasıl çalışır?</p>
-        <h2>Üç adımda daha kolay seçim</h2>
-
-        <div class="steps">
-          <article class="step-card">
-            <span>1</span>
-            <h3>Tercihini belirt</h3>
-            <p>Nasıl bir yemek istediğini veya kaçınmak istediğin içeriği yaz.</p>
-          </article>
-
-          <article class="step-card">
-            <span>2</span>
-            <h3>Önerini al</h3>
-            <p>MenuMind, restoranın menüsünden uygun seçenekleri sunar.</p>
-          </article>
-
-          <article class="step-card">
-            <span>3</span>
-            <h3>Garsona söyle</h3>
-            <p>Beğendiğin ürünü garsona söyleyerek siparişini oluştur.</p>
-          </article>
+        <div id="chat-messages" class="chat-messages">
+          <div class="chat-message assistant">
+            Merhaba! Nasıl bir yemek aradığını yazabilirsin. Örneğin:
+            “Çiğ balık sevmiyorum, hafif bir şey öner.”
+          </div>
         </div>
-      </section>
 
-      <section id="oneriler" class="section recommendation-section">
-        <p class="eyebrow">Tercihini seç</p>
-        <h2>Sana uygun bir başlangıç bulalım</h2>
+        <form id="chat-form" class="chat-form">
+          <input
+            id="chat-input"
+            type="text"
+            placeholder="Bugün ne yemek istiyorsun?"
+            autocomplete="off"
+          />
+          <button type="submit">Gönder</button>
+        </form>
 
-        <div class="preference-grid">
-          <button class="preference-button" type="button" data-preference="hafif">
+        <div class="quick-prompts">
+          <button class="quick-prompt" type="button">
             Hafif bir şey istiyorum
           </button>
 
-          <button class="preference-button" type="button" data-preference="doyurucu">
-            Doyurucu bir şey istiyorum
+          <button class="quick-prompt" type="button">
+            Vegan seçenek öner
           </button>
 
-          <button class="preference-button" type="button" data-preference="vegan">
-            Vegan seçenek arıyorum
-          </button>
-
-          <button class="preference-button" type="button" data-preference="pisimis">
-            Çiğ balık içermesin
+          <button class="quick-prompt" type="button">
+            Çiğ balık sevmiyorum
           </button>
         </div>
+      </section>
 
-        <p id="preference-message" class="preference-message">
-          Bir tercih seçerek öneri sürecini başlatabilirsin.
+      <section
+        id="recommendations-section"
+        class="recommendations-section"
+        hidden
+      >
+        <p class="eyebrow">SANA ÖZEL</p>
+        <h2>Asistanın önerileri</h2>
+        <p class="recommendations-description">
+          İsteğine göre menüden seçilen ürünler.
         </p>
+
+        <div id="recommendations-list" class="menu-grid"></div>
+      </section>
+
+      <section id="menu" class="menu-section">
+        <p class="eyebrow">RESTORAN MENÜSÜ</p>
+        <h2 id="menu-title">Bugün ne yemek istersin?</h2>
+
+        <div id="cuisine-filters" class="cuisine-filters"></div>
+
+        <div id="menu-list" class="menu-grid"></div>
+      </section>
+
+      <section id="how-it-works" class="how-it-works">
+        <p class="eyebrow">NASIL ÇALIŞIR?</p>
+        <h2>Lezzet seçimini kolaylaştır.</h2>
+
+        <div class="steps">
+          <article class="step-card">
+            <span>01</span>
+            <h3>İsteğini yaz</h3>
+            <p>
+              Ne yemek istediğini, sevmediğin ürünleri veya tercihlerini
+              söyle.
+            </p>
+          </article>
+
+          <article class="step-card">
+            <span>02</span>
+            <h3>Önerileri incele</h3>
+            <p>
+              Yapay zekâ asistanı, menüde bulunan uygun ürünleri seçsin.
+            </p>
+          </article>
+
+          <article class="step-card">
+            <span>03</span>
+            <h3>Siparişini tamamla</h3>
+            <p>
+              Ürünleri sepete ekle, sipariş ver ve hesabını uygulamadan öde.
+            </p>
+          </article>
+        </div>
       </section>
     </main>
 
-    <footer class="site-footer">
-      <p>MenuMind - Akıllı Restoran Menü Asistanı ve Garson Otomasyonu</p>
-    </footer>
+    <div id="cart-backdrop" class="cart-backdrop" hidden></div>
+
+    <aside id="cart-panel" class="cart-panel" aria-label="Sepet" hidden>
+      <div class="cart-header">
+        <div>
+          <p class="eyebrow">SİPARİŞİN</p>
+          <h2>Sepetim</h2>
+        </div>
+
+        <button id="close-cart-button" class="close-cart-button" type="button">
+          ×
+        </button>
+      </div>
+
+      <div id="cart-table-info" class="cart-table-info">
+        Sipariş vermek için masa QR kodu ile giriş yapmalısın.
+      </div>
+
+      <div id="cart-items" class="cart-items">
+        <p class="cart-empty">Sepetin henüz boş.</p>
+      </div>
+
+      <div class="cart-footer">
+        <div class="cart-total">
+          <span>Toplam</span>
+          <strong id="cart-total">0 TL</strong>
+        </div>
+
+        <button id="submit-order-button" class="submit-order-button" type="button">
+          Siparişi gönder
+        </button>
+
+        <p id="cart-message" class="cart-message-text"></p>
+      </div>
+    </aside>
+<footer class="site-footer">
+  <div class="footer-content">
+    <div class="footer-brand">
+      <a class="brand footer-logo" href="#">
+        <span class="brand-mark">M</span>
+        <span>MenuMind</span>
+      </a>
+
+      <p>
+        QR menü, akıllı öneriler ve masa siparişiyle
+        restoran deneyimini kolaylaştırır.
+      </p>
+    </div>
+
+    <div class="footer-column">
+      <h3>Keşfet</h3>
+      <a href="#assistant">Yapay zekâ asistanı</a>
+      <a href="#menu">Menüyü incele</a>
+      <a href="#how-it-works">Nasıl çalışır?</a>
+    </div>
+
+    <div class="footer-column">
+      <h3>MenuMind deneyimi</h3>
+      <span>QR ile masa tanıma</span>
+      <span>Kişisel menü önerileri</span>
+      <span>Hızlı masa siparişi</span>
+    </div>
+  </div>
+
+  <div class="footer-bottom">
+    <span>© 2026 MenuMind</span>
+    <span>Akıllı restoran otomasyonu</span>
+  </div>
+</footer>
+   
+
+    <script src="js/app.js"></script>
   </body>
 </html>

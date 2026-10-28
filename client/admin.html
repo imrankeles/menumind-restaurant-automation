@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Yönetici Paneli | MenuMind</title>
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+
+  <body class="admin-page">
+    <header class="admin-header">
+      <a class="admin-brand" href="/">
+        <span class="admin-brand__mark">M</span>
+        <span>MenuMind</span>
+      </a>
+
+      <div class="admin-header__right">
+        <div class="admin-user">
+          <span>YÖNETİCİ</span>
+          <strong id="admin-name">Yükleniyor...</strong>
+        </div>
+
+        <a class="admin-customer-link" href="/">Müşteri Menüsü</a>
+        <button id="admin-logout" class="admin-logout" type="button">
+          Çıkış yap
+        </button>
+      </div>
+    </header>
+
+    <main class="admin-main">
+      <section class="admin-hero">
+        <div>
+          <p class="admin-eyebrow">RESTORAN YÖNETİMİ</p>
+          <h1>Kontrol merkezi</h1>
+          <p>
+            Siparişleri, masa doluluklarını ve menüdeki ürünleri tek ekrandan
+            takip et.
+          </p>
+        </div>
+
+        <button id="admin-refresh" class="admin-refresh" type="button">
+          ↻ Verileri yenile
+        </button>
+      </section>
+
+      <section class="admin-metrics" aria-label="Restoran özeti">
+        <article class="admin-metric">
+          <span>Toplam kayıtlı ciro</span>
+          <strong id="metric-revenue">—</strong>
+          <small>Demo ödemeleri</small>
+        </article>
+
+        <article class="admin-metric">
+          <span>Aktif sipariş</span>
+          <strong id="metric-active-orders">—</strong>
+          <small>İptal/ödenen hariç</small>
+        </article>
+
+        <article class="admin-metric">
+          <span>Boş masa</span>
+          <strong id="metric-empty-tables">—</strong>
+          <small>Yeni müşteri alabilir</small>
+        </article>
+
+        <article class="admin-metric">
+          <span>Hazırlanıyor</span>
+          <strong id="metric-preparing-orders">—</strong>
+          <small>Mutfak sürecindeki siparişler</small>
+        </article>
+      </section>
+
+      <section class="admin-grid">
+        <article class="admin-panel admin-panel--orders">
+          <div class="admin-panel__heading">
+            <div>
+              <p class="admin-eyebrow">CANLI DURUM</p>
+              <h2>Sipariş özeti</h2>
+            </div>
+          </div>
+
+          <div id="order-status-summary" class="order-status-summary">
+            Yükleniyor...
+          </div>
+        </article>
+
+        <article class="admin-panel">
+          <div class="admin-panel__heading">
+            <div>
+              <p class="admin-eyebrow">MASA TAKİBİ</p>
+              <h2>Masalar</h2>
+              <button id="add-table-button" class="admin-add-table" type="button">
+  + Masa ekle
+</button>
+            </div>
+            <span id="table-total-label" class="admin-panel__badge">— masa</span>
+          </div>
+
+          <div id="admin-table-list" class="admin-table-list">
+            Yükleniyor...
+          </div>
+        </article>
+      </section>
+
+      <section class="admin-panel admin-recent-panel">
+        <div class="admin-panel__heading">
+          <div>
+            <p class="admin-eyebrow">SON HAREKETLER</p>
+            <h2>Son siparişler</h2>
+          </div>
+        </div>
+
+        <div class="admin-table-scroll">
+          <table class="admin-orders-table">
+            <thead>
+              <tr>
+                <th>Sipariş</th>
+                <th>Masa</th>
+                <th>Durum</th>
+                <th>Tutar</th>
+                <th>Tarih</th>
+              </tr>
+            </thead>
+            <tbody id="recent-orders-list">
+              <tr>
+                <td colspan="5">Yükleniyor...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="admin-panel admin-reports-panel">
+  <div class="admin-panel__heading">
+    <div>
+      <p class="admin-eyebrow">SATIŞ RAPORLARI</p>
+      <h2>Finansal özet</h2>
+      <p class="admin-panel__description">
+        Demo ödeme kayıtları ve tamamlanan siparişlere göre oluşturulur.
+      </p>
+    </div>
+  </div>
+
+  <div class="report-summary-cards">
+    <article class="report-summary-card">
+      <span>Başarılı ödeme</span>
+      <strong id="report-payment-count">—</strong>
+      <small>tamamlanan ödeme</small>
+    </article>
+
+    <article class="report-summary-card">
+      <span>Ortalama hesap</span>
+      <strong id="report-average-payment">—</strong>
+      <small>ödeme başına</small>
+    </article>
+
+    <article class="report-summary-card report-summary-card--cancelled">
+      <span>İptal edilen sipariş</span>
+      <strong id="report-cancelled-orders">—</strong>
+      <small id="report-cancelled-amount">—</small>
+    </article>
+  </div>
+
+  <div class="report-grid">
+    <article class="report-box">
+      <h3>Günlük satışlar</h3>
+      <div id="daily-sales-chart" class="daily-sales-chart">
+        Yükleniyor...
+      </div>
+    </article>
+
+    <article class="report-box">
+      <h3>En çok satılan ürünler</h3>
+      <div id="top-products-list" class="top-products-list">
+        Yükleniyor...
+      </div>
+    </article>
+  </div>
+</section>
+
+      <section class="admin-panel admin-products-panel">
+        <div class="admin-panel__heading">
+          <div>
+            <p class="admin-eyebrow">MENÜ YÖNETİMİ</p>
+            <button id="add-product-button" class="admin-add-product" type="button">
+  + Yeni ürün ekle
+</button>
+            <p class="admin-panel__description">
+              Bir ürün tükendiğinde satışa kapat. Müşteri menüsünde ve yapay
+              zekâ önerilerinde görünmez.
+            </p>
+          </div>
+        </div>
+
+        <div id="admin-products-list" class="admin-products-list">
+          Yükleniyor...
+        </div>
+      </section>
+    </main>
+    <div id="product-modal" class="product-modal" hidden>
+  <div class="product-modal__backdrop" data-close-product-modal></div>
+
+  <section class="product-modal__content" role="dialog" aria-modal="true">
+    <button
+      id="close-product-modal"
+      class="product-modal__close"
+      type="button"
+      aria-label="Pencereyi kapat"
+    >
+      ×
+    </button>
+
+    <p class="admin-eyebrow">MENÜ YÖNETİMİ</p>
+    <h2 id="product-modal-title">Yeni ürün ekle</h2>
+
+    <form id="product-form" class="product-form">
+      <label>
+        Ürün adı
+        <input id="product-name" type="text" required />
+      </label>
+
+      <label>
+        Açıklama
+        <textarea id="product-description" rows="3"></textarea>
+      </label>
+
+      <div class="product-form__row">
+        <label>
+          Fiyat (TL)
+          <input
+            id="product-price"
+            type="number"
+            min="1"
+            step="0.01"
+            required
+          />
+        </label>
+
+        <label>
+          Kategori
+          <select id="product-category" required></select>
+        </label>
+      </div>
+
+      <label>
+        Mutfak
+        <select id="product-cuisine" required></select>
+      </label>
+
+      <fieldset>
+        <legend>Alerjenler</legend>
+        <div id="product-allergens" class="product-allergens"></div>
+      </fieldset>
+
+      <button id="save-product-button" class="save-product-button" type="submit">
+        Ürünü kaydet
+      </button>
+    </form>
+  </section>
+</div>
+<div id="table-modal" class="product-modal" hidden>
+  <div class="product-modal__backdrop" data-close-table-modal></div>
+
+  <section class="product-modal__content" role="dialog" aria-modal="true">
+    <button
+      id="close-table-modal"
+      class="product-modal__close"
+      type="button"
+      aria-label="Pencereyi kapat"
+    >
+      ×
+    </button>
+
+    <p class="admin-eyebrow">MASA YÖNETİMİ</p>
+    <h2>Yeni masa ekle</h2>
+
+    <form id="table-form" class="product-form">
+      <label>
+        Masa numarası
+        <input id="table-number-input" type="number" min="1" required />
+      </label>
+
+      <label>
+        Kişi kapasitesi
+        <input id="table-capacity-input" type="number" min="1" required />
+      </label>
+
+      <p class="table-form-note">
+        Masa oluşturulduğunda kendine ait QR kodu otomatik üretilir.
+      </p>
+
+      <button class="save-product-button" type="submit">
+        Masayı ve QR kodunu oluştur
+      </button>
+    </form>
+  </section>
+</div>
+
+    <script src="/js/admin.js"></script>
+  </body>
+</html>
