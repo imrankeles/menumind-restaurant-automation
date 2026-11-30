@@ -1,6 +1,7 @@
 const menuList = document.querySelector("#menu-list");
 const cuisineFilters = document.querySelector("#cuisine-filters");
 const menuTitle = document.querySelector("#menu-title");
+const activeCuisineLabel = document.querySelector("#active-cuisine-label");
 
 const recommendationsSection = document.querySelector(
   "#recommendations-section"
@@ -35,7 +36,36 @@ let latestMenuRequest = 0;
 let currentTableSession = null;
 
 const productsById = new Map();
-let cart = JSON.parse(localStorage.getItem("menumindCart") || "[]");
+const CART_STORAGE_PREFIX = "menumindCart:";
+const GUEST_CART_KEY = `${CART_STORAGE_PREFIX}guest`;
+let cartStorageKey = GUEST_CART_KEY;
+let cart = [];
+
+function setCustomerAccessVisibility(isVisible) {
+  document.getElementById("payment-access").hidden = !isVisible;
+  document.getElementById("order-tracking-access").hidden = !isVisible;
+}
+
+async function syncCustomerAccess() {
+  const tableToken = new URLSearchParams(window.location.search).get("table");
+
+  if (!tableToken) {
+    setCustomerAccessVisibility(false);
+    return;
+  }
+
+  try {
+    const response = await fetch(
+      `/api/tables/qr/${encodeURIComponent(tableToken)}/orders`
+    );
+    const data = await response.json();
+    const hasOrders = response.ok && Array.isArray(data.orders) && data.orders.length > 0;
+
+    setCustomerAccessVisibility(hasOrders);
+  } catch {
+    setCustomerAccessVisibility(false);
+  }
+}
 
 const cuisineVisuals = {
   all: {
@@ -63,6 +93,44 @@ const cuisineVisuals = {
   },
 };
 
+const productImages = {
+  "Tempura Roll": "assets/images/menu/tempura-roll.webp",
+  "California Roll": "assets/images/menu/california-roll.jpg",
+  "Somon Nigiri": "assets/images/menu/somon-nigiri.jpg",
+  "Sebzeli Noodle": "assets/images/menu/sebzeli-noodle.jpg",
+  "Tavuk Teriyaki": "assets/images/menu/tavuk-teriyaki.jpg",
+  "Karidesli Pad Thai": "assets/images/menu/karidesli-pad-thai.jpg",
+  "Miso Çorbası": "assets/images/menu/miso-corbasi.jpg",
+  "Sebzeli Gyoza": "assets/images/menu/sebzeli-gyoza.jpg",
+  "Mochi Trio": "assets/images/menu/mochi-trio.jpg",
+  "Matcha Cheesecake": "assets/images/menu/matcha-cheesecake.jpg",
+  "Yeşil Çay": "assets/images/menu/yesil-cay.jpg",
+  "Mercimek Çorbası": "assets/images/menu/mercimek-corbasi.jpg",
+  "Haydari": "assets/images/menu/haydari.jpg",
+  "İçli Köfte": "assets/images/menu/icli-kofte.jpg",
+  "Etli Yaprak Sarma": "assets/images/menu/etli-yaprak-sarma.webp",
+  "Adana Kebap": "assets/images/menu/adana-kebap.jpg",
+  "Mantı": "assets/images/menu/manti.jpg",
+  "Tavuk Şiş": "assets/images/menu/tavuk-sis.webp",
+  "Baklava": "assets/images/menu/baklava.jpg",
+  "Künefe": "assets/images/menu/kunefe.jpg",
+  "Fırın Sütlaç": "assets/images/menu/firin-sutlac.jpg",
+  "Türk Çayı": "assets/images/menu/turk-cayi.jpg",
+  "Şalgam": "assets/images/menu/salgam.webp",
+  "Ayran": "assets/images/menu/ayran.jpg",
+  Bruschetta: "assets/images/menu/bruschetta.jpg",
+  "Minestrone Çorbası": "assets/images/menu/minestrone-corbasi.jpg",
+  "Margherita Pizza": "assets/images/menu/margherita-pizza.jpg",
+  "Pepperoni Pizza": "assets/images/menu/pepperoni-pizza.jpg",
+  "Fettuccine Alfredo": "assets/images/menu/fettuccine-alfredo.jpg",
+  Lazanya: "assets/images/menu/lazanya.webp",
+  "Penne Arrabbiata": "assets/images/menu/penne-arrabbiata.jpg",
+  "Mantarlı Risotto": "assets/images/menu/mantarlı-risotto.webp",
+  Tiramisu: "assets/images/menu/tiramisu.webp",
+  "Panna Cotta": "assets/images/menu/panna-cotta.jpg",
+  default: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85",
+};
+
 function escapeHtml(text) {
   return String(text)
     .replaceAll("&", "&amp;")
@@ -77,7 +145,40 @@ function formatPrice(price) {
 }
 
 function saveCart() {
-  localStorage.setItem("menumindCart", JSON.stringify(cart));
+  localStorage.setItem(cartStorageKey, JSON.stringify(cart));
+}
+
+function getCartStorageKey(tableToken) {
+  return tableToken
+    ? `${CART_STORAGE_PREFIX}${tableToken}`
+    : GUEST_CART_KEY;
+}
+
+function readCart(storageKey) {
+  try {
+    const savedCart = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    return Array.isArray(savedCart) ? savedCart : [];
+  } catch {
+    return [];
+  }
+}
+
+function activateCartForTable(tableToken) {
+  const nextStorageKey = getCartStorageKey(tableToken);
+
+  if (cartStorageKey === nextStorageKey) {
+    return;
+  }
+
+  cartStorageKey = nextStorageKey;
+  cart = readCart(cartStorageKey);
+  renderCart();
+}
+
+function clearActiveCart() {
+  cart = [];
+  localStorage.removeItem(cartStorageKey);
+  renderCart();
 }
 
 function showCartMessage(message, isError = false) {
@@ -92,12 +193,19 @@ function createProductCards(products) {
 
   return products
     .map((item) => {
+      const image = productImages[item.name] || productImages.default;
       const allergens = item.allergens?.length
         ? `Alerjen: ${item.allergens.join(", ")}`
-        : "Belirtilen alerjen bulunmuyor.";
+        : "Bildirilen alerjen bulunmuyor.";
 
       return `
         <article class="menu-card">
+          <img
+            class="menu-card-image"
+            src="${image}"
+            alt="${escapeHtml(item.name)}"
+            loading="lazy"
+          />
           <p class="menu-card-category">
             ${escapeHtml(item.cuisine)} · ${escapeHtml(item.category)}
           </p>
@@ -120,7 +228,7 @@ function createProductCards(products) {
               type="button"
               data-product-id="${item.id}"
             >
-              Sepete ekle
+              Siparişe ekle
             </button>
           </div>
         </article>
@@ -157,6 +265,7 @@ function renderCuisineFilters(cuisines) {
   const allCard = {
     id: "",
     name: "Tüm Menü",
+    filterName: "",
   };
 
   const cards = [allCard, ...cuisines];
@@ -174,7 +283,7 @@ function renderCuisineFilters(cuisines) {
         <button
           class="cuisine-card"
           type="button"
-          data-cuisine="${escapeHtml(cuisine.name)}"
+          data-cuisine="${escapeHtml(cuisine.filterName ?? cuisine.name)}"
           style="background-image: linear-gradient(
             180deg,
             rgba(18, 35, 29, 0.05),
@@ -205,9 +314,9 @@ function setActiveCuisine(cuisineName) {
 async function loadMenu(cuisineName = "") {
   const requestId = ++latestMenuRequest;
 
-  menuTitle.textContent = cuisineName
-    ? `${cuisineName} menüsü`
-    : "Bugün ne yemek istersin?";
+  menuTitle.textContent = "Restoran Menüsü";
+  activeCuisineLabel.hidden = !cuisineName;
+  activeCuisineLabel.textContent = cuisineName || "";
 
   setActiveCuisine(cuisineName);
 
@@ -304,7 +413,7 @@ async function loadCuisines() {
 function renderCart() {
   const itemCount = cart.reduce((total, item) => total + item.quantity, 0);
 
-  cartCount.textContent = itemCount;
+  cartCount.textContent = `${itemCount} ürün`;
 
   if (!cart.length) {
     cartItems.innerHTML = `
@@ -460,9 +569,11 @@ async function initializeTableSession() {
       capacity: data.table.capacity,
     };
 
+    activateCartForTable(tableToken);
     renderTableSession();
   } catch (error) {
     currentTableSession = null;
+    activateCartForTable(null);
     renderTableSession();
   }
 }
@@ -505,9 +616,8 @@ async function submitOrder() {
       throw new Error(data.message || "Sipariş oluşturulamadı.");
     }
 
-    cart = [];
-    saveCart();
-    renderCart();
+    clearActiveCart();
+    syncCustomerAccess();
 
     showCartMessage(
       `Siparişin alındı. Sipariş numaran: #${data.order.id}`
@@ -570,11 +680,13 @@ closeCartButton.addEventListener("click", closeCart);
 cartBackdrop.addEventListener("click", closeCart);
 submitOrderButton.addEventListener("click", submitOrder);
 
+activateCartForTable(null);
 renderCart();
 renderTableSession();
 initializeTableSession();
 loadCuisines();
 loadMenu();
+syncCustomerAccess();
 // -------------------- DEMO ÖDEME --------------------
 
 (() => {
@@ -772,7 +884,8 @@ loadMenu();
         </div>
       `;
 
-      localStorage.removeItem("menumind-cart");
+      clearActiveCart();
+      syncCustomerAccess();
     } catch (error) {
       paymentState.innerHTML = `
         <div class="payment-error">
@@ -785,7 +898,6 @@ loadMenu();
     }
   };
 
-  paymentAccess.hidden = false;
   paymentAccess.addEventListener("click", openPaymentModal);
   closePaymentModal.addEventListener("click", closeModal);
 
@@ -794,4 +906,197 @@ loadMenu();
   });
 
   paymentForm.addEventListener("submit", submitDemoPayment);
+})();
+
+// -------------------- MÜŞTERİ SİPARİŞ TAKİBİ --------------------
+
+(() => {
+  const tableToken = new URLSearchParams(window.location.search).get("table");
+  const trackingAccess = document.getElementById("order-tracking-access");
+  const trackingModal = document.getElementById("order-tracking-modal");
+  const closeTrackingModal = document.getElementById(
+    "close-order-tracking-modal"
+  );
+  const trackingState = document.getElementById("order-tracking-state");
+  const trackingTableLabel = document.getElementById(
+    "order-tracking-table-label"
+  );
+  const refreshTrackingButton = document.getElementById(
+    "refresh-order-tracking"
+  );
+
+  if (!tableToken || !trackingAccess || !trackingModal) {
+    return;
+  }
+
+  const statusInfo = {
+    yeni: {
+      label: "Siparişin alındı",
+      description: "Garson siparişini mutfağa yönlendirecek.",
+      className: "new",
+    },
+    "hazırlanıyor": {
+      label: "Hazırlanıyor",
+      description: "Mutfağımız siparişini hazırlıyor.",
+      className: "preparing",
+    },
+    hazır: {
+      label: "Hazır",
+      description: "Siparişin servise hazırlandı.",
+      className: "ready",
+    },
+    "teslim edildi": {
+      label: "Teslim edildi",
+      description: "Afiyet olsun! Hesap için Hesabım düğmesini kullanabilirsin.",
+      className: "delivered",
+    },
+    "hesap istendi": {
+      label: "Hesap istendi",
+      description: "Ödemen için hesap hazırlanıyor.",
+      className: "bill-requested",
+    },
+  };
+
+  const progressSteps = ["yeni", "hazırlanıyor", "hazır", "teslim edildi"];
+  let refreshTimer = null;
+
+  const formatPrice = (value) =>
+    `${Number(value).toLocaleString("tr-TR", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })} TL`;
+
+  const formatTime = (value) =>
+    new Date(value).toLocaleTimeString("tr-TR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+  const renderProgress = (status) => {
+    const activeIndex =
+      status === "hesap istendi"
+        ? progressSteps.length
+        : progressSteps.indexOf(status);
+
+    return `
+      <div class="tracking-progress" aria-label="Sipariş ilerleme durumu">
+        ${progressSteps
+          .map(
+            (step, index) => `
+              <span class="tracking-progress__step ${
+                index <= activeIndex ? "is-complete" : ""
+              }" title="${escapeHtml(statusInfo[step].label)}"></span>
+            `
+          )
+          .join("")}
+      </div>
+    `;
+  };
+
+  const renderOrders = (orders) => {
+    if (!orders.length) {
+      trackingState.innerHTML = `
+        <div class="tracking-empty">
+          <strong>Takip edilecek açık siparişin yok.</strong><br>
+          Sipariş verdiğinde güncel durumunu buradan görebilirsin.
+        </div>
+      `;
+      return;
+    }
+
+    trackingState.innerHTML = orders
+      .map((order) => {
+        const info = statusInfo[order.status] || {
+          label: order.status,
+          description: "Sipariş durumu güncelleniyor.",
+          className: "new",
+        };
+        const items = Array.isArray(order.items) ? order.items : [];
+
+        return `
+          <article class="customer-order-card customer-order-card--${info.className}">
+            <div class="customer-order-card__header">
+              <div>
+                <span>Sipariş #${order.id}</span>
+                <strong>${escapeHtml(info.label)}</strong>
+              </div>
+              <time>${formatTime(order.created_at)}</time>
+            </div>
+
+            ${renderProgress(order.status)}
+            <p class="customer-order-card__description">${escapeHtml(
+              info.description
+            )}</p>
+
+            <div class="customer-order-card__items">
+              ${items
+                .map(
+                  (item) =>
+                    `<span>${Number(item.quantity)}× ${escapeHtml(
+                      item.name
+                    )}</span>`
+                )
+                .join("")}
+            </div>
+
+            <strong class="customer-order-card__total">${formatPrice(
+              order.total_amount
+            )}</strong>
+          </article>
+        `;
+      })
+      .join("");
+  };
+
+  const loadTracking = async () => {
+    trackingState.innerHTML = "Siparişlerin yükleniyor...";
+    refreshTrackingButton.disabled = true;
+
+    try {
+      const response = await fetch(
+        `/api/tables/qr/${encodeURIComponent(tableToken)}/orders`
+      );
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Sipariş bilgileri alınamadı.");
+      }
+
+      trackingTableLabel.textContent = data.tableNumber
+        ? `Masa ${data.tableNumber} için açık siparişlerin`
+        : "Açık siparişlerin";
+      renderOrders(Array.isArray(data.orders) ? data.orders : []);
+    } catch (error) {
+      trackingState.innerHTML = `
+        <div class="tracking-error">${escapeHtml(error.message)}</div>
+      `;
+    } finally {
+      refreshTrackingButton.disabled = false;
+    }
+  };
+
+  const openTrackingModal = async () => {
+    trackingModal.hidden = false;
+    document.body.style.overflow = "hidden";
+    await loadTracking();
+    refreshTimer = window.setInterval(loadTracking, 15000);
+  };
+
+  const closeTracking = () => {
+    trackingModal.hidden = true;
+    document.body.style.overflow = "";
+
+    if (refreshTimer) {
+      window.clearInterval(refreshTimer);
+      refreshTimer = null;
+    }
+  };
+
+  trackingAccess.addEventListener("click", openTrackingModal);
+  closeTrackingModal.addEventListener("click", closeTracking);
+  refreshTrackingButton.addEventListener("click", loadTracking);
+
+  document.querySelectorAll("[data-close-order-tracking]").forEach((element) => {
+    element.addEventListener("click", closeTracking);
+  });
 })();

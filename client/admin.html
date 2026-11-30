@@ -175,6 +175,45 @@
     </article>
   </div>
 </section>
+<section class="admin-panel admin-campaigns-panel">
+  <div class="admin-panel__heading">
+    <div>
+      <p class="admin-eyebrow">KAMPANYA YÖNETİMİ</p>
+      <h2>İndirimler</h2>
+      <p class="admin-panel__description">
+        Aktif kampanyalar müşteri menüsünde görünür ve yeni siparişlere uygulanır.
+      </p>
+    </div>
+
+    <button id="add-campaign-button" class="admin-add-product" type="button">
+      + Kampanya oluştur
+    </button>
+  </div>
+
+  <div id="admin-campaigns-list" class="admin-campaigns-list">
+    Kampanyalar yükleniyor...
+  </div>
+</section>
+
+<section class="admin-panel admin-staff-panel">
+  <div class="admin-panel__heading">
+    <div>
+      <p class="admin-eyebrow">PERSONEL YÖNETİMİ</p>
+      <h2>Çalışan hesapları</h2>
+      <p class="admin-panel__description">
+        Garson ve yönetici hesaplarını buradan oluşturabilir, mevcut personeli takip edebilirsin.
+      </p>
+    </div>
+
+    <button id="add-staff-button" class="admin-add-product" type="button">
+      + Personel ekle
+    </button>
+  </div>
+
+  <div id="admin-staff-list" class="admin-staff-list">
+    Personel hesapları yükleniyor...
+  </div>
+</section>
 
       <section class="admin-panel admin-products-panel">
         <div class="admin-panel__heading">
@@ -195,6 +234,106 @@
         </div>
       </section>
     </main>
+    <div id="campaign-modal" class="product-modal" hidden>
+  <div class="product-modal__backdrop" data-close-campaign-modal></div>
+
+  <section class="product-modal__content" role="dialog" aria-modal="true">
+    <button
+      id="close-campaign-modal"
+      class="product-modal__close"
+      type="button"
+      aria-label="Pencereyi kapat"
+    >
+      ×
+    </button>
+
+    <p class="admin-eyebrow">KAMPANYA YÖNETİMİ</p>
+    <h2>Yeni kampanya oluştur</h2>
+
+    <form id="campaign-form" class="product-form">
+      <label>
+        Kampanya adı
+        <input
+          id="campaign-name"
+          type="text"
+          placeholder="Öğrenci indirimi"
+          required
+        />
+      </label>
+
+      <label>
+        Açıklama
+        <textarea
+          id="campaign-description"
+          rows="3"
+          placeholder="Tüm menüde geçerli öğrenci kampanyası."
+        ></textarea>
+      </label>
+
+      <label>
+        İndirim oranı (%)
+        <input
+          id="campaign-discount"
+          type="number"
+          min="1"
+          max="100"
+          step="1"
+          placeholder="15"
+          required
+        />
+      </label>
+      <label>
+  İndirim nerede geçerli?
+  <select id="campaign-applies-to" required>
+    <option value="all">Tüm menü</option>
+    <option value="cuisine">Belirli bir mutfak</option>
+    <option value="category">Belirli bir kategori</option>
+    <option value="products">Belirli ürünler</option>
+  </select>
+</label>
+
+<div id="campaign-scope-details" class="campaign-scope-details">
+  <label id="campaign-cuisine-field" hidden>
+    Mutfak seç
+    <select id="campaign-cuisine"></select>
+  </label>
+
+  <label id="campaign-category-field" hidden>
+    Kategori seç
+    <select id="campaign-category"></select>
+  </label>
+
+  <fieldset id="campaign-products-field" hidden>
+    <legend>Ürünleri seç</legend>
+    <div
+      id="campaign-products"
+      class="campaign-products"
+    ></div>
+  </fieldset>
+</div>
+
+      <div class="product-form__row">
+        <label>
+          Başlangıç tarihi
+          <input id="campaign-start-date" type="date" required />
+        </label>
+
+        <label>
+          Bitiş tarihi
+          <input id="campaign-end-date" type="date" required />
+        </label>
+      </div>
+
+      <button
+        id="save-campaign-button"
+        class="save-product-button"
+        type="submit"
+      >
+        Kampanyayı kaydet
+      </button>
+    </form>
+  </section>
+</div>
     <div id="product-modal" class="product-modal" hidden>
   <div class="product-modal__backdrop" data-close-product-modal></div>
 
@@ -256,6 +395,63 @@
     </form>
   </section>
 </div>
+<div id="staff-modal" class="product-modal" hidden>
+  <div class="product-modal__backdrop" data-close-staff-modal></div>
+
+  <section class="product-modal__content" role="dialog" aria-modal="true" aria-labelledby="staff-modal-title">
+    <button
+      id="close-staff-modal"
+      class="product-modal__close"
+      type="button"
+      aria-label="Pencereyi kapat"
+    >
+      ×
+    </button>
+
+    <p class="admin-eyebrow">PERSONEL YÖNETİMİ</p>
+    <h2 id="staff-modal-title">Yeni personel hesabı</h2>
+
+    <form id="staff-form" class="product-form">
+      <label>
+        Ad soyad
+        <input id="staff-full-name" type="text" maxlength="100" required autocomplete="name" />
+      </label>
+
+      <label>
+        E-posta adresi
+        <input id="staff-email" type="email" maxlength="120" required autocomplete="email" />
+      </label>
+
+      <div class="product-form__row">
+        <label>
+          Telefon numarası
+          <input id="staff-phone" type="tel" maxlength="20" autocomplete="tel" />
+        </label>
+
+        <label>
+          Rol
+          <select id="staff-role" required>
+            <option value="waiter">Garson</option>
+            <option value="admin">Yönetici</option>
+          </select>
+        </label>
+      </div>
+
+      <label>
+        Geçici şifre
+        <input id="staff-password" type="password" minlength="6" maxlength="128" required autocomplete="new-password" />
+      </label>
+
+      <p class="table-form-note">
+        Şifre, veritabanında güvenli biçimde şifrelenerek saklanır.
+      </p>
+
+      <button id="save-staff-button" class="save-product-button" type="submit">
+        Personel hesabını oluştur
+      </button>
+    </form>
+  </section>
+</div>
 <div id="table-modal" class="product-modal" hidden>
   <div class="product-modal__backdrop" data-close-table-modal></div>
 
@@ -294,6 +490,7 @@
   </section>
 </div>
 
-    <script src="/js/admin.js"></script>
+    <script src="/js/router.js"></script>
+    <script src="/js/admin.js?v=3"></script>
   </body>
 </html>

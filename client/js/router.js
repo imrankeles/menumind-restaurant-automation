@@ -1,0 +1,120 @@
+/*
+  MenuMind sayfa yönlendirme katmanı
+  - Sayfa adreslerini tek merkezde tutar.
+  - Giriş sonrası güvenli geri dönüş yapar.
+  - İstemci tarafında rol kontrolü sağlar.
+  API uçlarındaki rol kontrolleri ise güvenlik için sunucuda ayrıca uygulanır.
+*/
+(function createMenuMindRouter() {
+  const routes = {
+    home: "/",
+    login: "/giris",
+    waiter: "/garson",
+    admin: "/yonetici",
+  };
+
+  const roleRoutes = {
+    waiter: routes.waiter,
+    admin: routes.admin,
+  };
+
+  function go(path, { replace = false } = {}) {
+    const method = replace ? "replace" : "assign";
+    window.location[method](path);
+  }
+
+  function dashboardFor(user) {
+    return roleRoutes[user?.role] || routes.home;
+  }
+
+  function getSafeReturnTo(user) {
+    const returnTo = new URLSearchParams(window.location.search).get(
+      "returnTo"
+    );
+
+    const allowedReturnRoutes = new Set([routes.waiter, routes.admin]);
+
+    if (!returnTo || !returnTo.startsWith("/") || !allowedReturnRoutes.has(returnTo)) {
+      return null;
+    }
+
+    if (returnTo === routes.admin && user?.role !== "admin") {
+      return null;
+    }
+
+    if (returnTo === routes.waiter && !["waiter", "admin"].includes(user?.role)) {
+      return null;
+    }
+
+    return returnTo;
+  }
+
+  function redirectAfterLogin(user) {
+    go(getSafeReturnTo(user) || dashboardFor(user), { replace: true });
+  }
+
+  async function getCurrentUser() {
+    const response = await fetch("/api/auth/me");
+
+    if (!response.ok) {
+      throw new Error("Oturum bilgisi alınamadı.");
+    }
+
+    const data = await response.json();
+    return data.user || null;
+  }
+
+  async function requireRole(allowedRoles) {
+    try {
+      const user = await getCurrentUser();
+
+      if (!user) {
+        const returnTo = encodeURIComponent(
+          `${window.location.pathname}${window.location.search}`
+        );
+        go(`${routes.login}?returnTo=${returnTo}`, { replace: true });
+        return null;
+      }
+
+      if (!allowedRoles.includes(user.role)) {
+        go(dashboardFor(user), { replace: true });
+        return null;
+      }
+
+      return user;
+    } catch {
+      go(routes.login, { replace: true });
+      return null;
+    }
+  }
+
+  async function redirectIfAuthenticated() {
+    try {
+      const user = await getCurrentUser();
+
+      if (user) {
+        redirectAfterLogin(user);
+      }
+    } catch {
+      // Sunucu kapalıysa giriş formu ekranda kalır.
+    }
+  }
+
+  async function logout() {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      go(routes.login, { replace: true });
+    }
+  }
+
+  window.MenuMindRouter = {
+    routes,
+    go,
+    dashboardFor,
+    redirectAfterLogin,
+    redirectIfAuthenticated,
+    requireRole,
+    logout,
+  };
+})();

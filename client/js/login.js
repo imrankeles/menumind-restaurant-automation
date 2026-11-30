@@ -8,17 +8,7 @@ function showMessage(message, type = "error") {
 }
 
 async function redirectIfLoggedIn() {
-  try {
-    const response = await fetch("/api/auth/me");
-    const data = await response.json();
-
-    if (data.user) {
-      window.location.href =
-  data.user.role === "admin" ? "/admin.html" : "/waiter.html";
-    }
-  } catch {
-    // Sunucu kapalıysa kullanıcı formu kullanmaya devam edebilir.
-  }
+  await MenuMindRouter.redirectIfAuthenticated();
 }
 
 loginForm.addEventListener("submit", async (event) => {
@@ -52,8 +42,7 @@ loginForm.addEventListener("submit", async (event) => {
     );
 
     setTimeout(() => {
-      window.location.href =
-  data.user.role === "admin" ? "/admin.html" : "/waiter.html";
+      MenuMindRouter.redirectAfterLogin(data.user);
     }, 500);
   } catch (error) {
     showMessage(error.message);

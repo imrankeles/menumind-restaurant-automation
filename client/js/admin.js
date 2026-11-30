@@ -8,12 +8,12 @@ const metricEmptyTables = document.getElementById("metric-empty-tables");
 const metricPreparingOrders = document.getElementById(
   "metric-preparing-orders"
 );
-
 const orderStatusSummary = document.getElementById("order-status-summary");
 const adminTableList = document.getElementById("admin-table-list");
 const tableTotalLabel = document.getElementById("table-total-label");
 const recentOrdersList = document.getElementById("recent-orders-list");
 const adminProductsList = document.getElementById("admin-products-list");
+const adminStaffList = document.getElementById("admin-staff-list");
 
 
 const addProductButton = document.getElementById("add-product-button");
@@ -46,6 +46,27 @@ const reportCancelledAmount = document.getElementById(
 );
 const dailySalesChart = document.getElementById("daily-sales-chart");
 const topProductsList = document.getElementById("top-products-list");
+const addCampaignButton = document.getElementById("add-campaign-button");
+const adminCampaignsList = document.getElementById("admin-campaigns-list");
+const campaignModal = document.getElementById("campaign-modal");
+const closeCampaignModal = document.getElementById("close-campaign-modal");
+const campaignForm = document.getElementById("campaign-form");
+const campaignName = document.getElementById("campaign-name");
+const campaignDescription = document.getElementById("campaign-description");
+const campaignDiscount = document.getElementById("campaign-discount");
+const campaignStartDate = document.getElementById("campaign-start-date");
+const campaignEndDate = document.getElementById("campaign-end-date");
+const saveCampaignButton = document.getElementById("save-campaign-button");
+const addStaffButton = document.getElementById("add-staff-button");
+const staffModal = document.getElementById("staff-modal");
+const closeStaffModal = document.getElementById("close-staff-modal");
+const staffForm = document.getElementById("staff-form");
+const staffFullName = document.getElementById("staff-full-name");
+const staffEmail = document.getElementById("staff-email");
+const staffPhone = document.getElementById("staff-phone");
+const staffRole = document.getElementById("staff-role");
+const staffPassword = document.getElementById("staff-password");
+const saveStaffButton = document.getElementById("save-staff-button");
 
 let editingProduct = null;
 let productFormData = null;
@@ -89,20 +110,14 @@ async function getJson(url, options = {}) {
 }
 
 async function checkAdminSession() {
-  try {
-    const data = await getJson("/api/auth/me");
+  const user = await MenuMindRouter.requireRole(["admin"]);
 
-    if (!data.user || data.user.role !== "admin") {
-      window.location.href = "/login.html";
-      return false;
-    }
-
-    adminName.textContent = data.user.fullName;
-    return true;
-  } catch {
-    window.location.href = "/login.html";
+  if (!user) {
     return false;
   }
+
+  adminName.textContent = user.fullName;
+  return true;
 }
 
 function renderDashboard(data) {
@@ -197,8 +212,7 @@ function renderTables(tables) {
 
             <a
               class="admin-qr-download"
-              href="/api/tables/${table.table_number}/qr-image"
-              download="menumind-masa-${table.table_number}-qr.png"
+              href="/api/tables/${table.table_number}/qr-download"
             >
               İndir
             </a>
@@ -287,6 +301,78 @@ function renderReports(reports) {
       .join("");
   }
 }
+function formatCampaignDate(dateString) {
+  if (!dateString) {
+    return "—";
+  }
+
+  return new Date(`${dateString}T00:00:00`).toLocaleDateString("tr-TR");
+}
+
+function renderCampaigns(campaigns) {
+  if (!campaigns.length) {
+    adminCampaignsList.innerHTML = `
+      <p class="report-empty">
+        Henüz oluşturulmuş bir kampanya bulunmuyor.
+      </p>
+    `;
+    return;
+  }
+
+  const statusClasses = {
+    aktif: "active",
+    pasif: "inactive",
+    yakında: "upcoming",
+    "süresi doldu": "expired",
+  };
+
+  adminCampaignsList.innerHTML = campaigns
+    .map((campaign) => {
+      const statusClass =
+        statusClasses[campaign.campaign_status] || "inactive";
+
+      return `
+        <article class="admin-campaign-card">
+          <div class="admin-campaign-card__info">
+            <div class="admin-campaign-card__title">
+              <h3>${escapeHtml(campaign.name)}</h3>
+              <span class="campaign-status campaign-status--${statusClass}">
+                ${escapeHtml(campaign.campaign_status)}
+              </span>
+            </div>
+
+            <p>
+              ${
+                campaign.description
+                  ? escapeHtml(campaign.description)
+                  : "Kampanya açıklaması eklenmemiş."
+              }
+            </p>
+
+            <small>
+              ${formatCampaignDate(campaign.start_date)} -
+              ${formatCampaignDate(campaign.end_date)}
+            </small>
+          </div>
+
+          <div class="admin-campaign-card__right">
+            <strong>%${Number(campaign.discount_percent)} indirim</strong>
+
+            <button
+              class="campaign-status-button"
+              data-campaign-action="status"
+              data-campaign-id="${campaign.id}"
+              data-campaign-active="${campaign.is_active}"
+              type="button"
+            >
+              ${campaign.is_active ? "Pasifleştir" : "Aktifleştir"}
+            </button>
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+}
 
 function renderProducts(products) {
   adminProductsList.innerHTML = products
@@ -354,23 +440,77 @@ function renderProducts(products) {
     .join("");
 }
 
+function renderStaff(staffMembers) {
+  if (!staffMembers.length) {
+    adminStaffList.innerHTML = `
+      <p class="report-empty">Henüz kayıtlı personel hesabı bulunmuyor.</p>
+    `;
+    return;
+  }
+
+  const roleLabels = {
+    admin: "Yönetici",
+    waiter: "Garson",
+  };
+
+  adminStaffList.innerHTML = staffMembers
+    .map((staff) => {
+      const role = roleLabels[staff.role] || staff.role;
+      const phone = staff.phone
+        ? escapeHtml(staff.phone)
+        : "Telefon belirtilmemiş";
+
+      return `
+        <article class="admin-staff-card">
+          <div class="admin-staff-card__identity">
+            <span class="staff-avatar" aria-hidden="true">${escapeHtml(
+              staff.full_name.charAt(0).toUpperCase()
+            )}</span>
+            <div>
+              <h3>${escapeHtml(staff.full_name)}</h3>
+              <a href="mailto:${escapeHtml(staff.email)}">${escapeHtml(staff.email)}</a>
+            </div>
+          </div>
+
+          <div class="admin-staff-card__meta">
+            <span class="staff-role staff-role--${escapeHtml(staff.role)}">${escapeHtml(
+              role
+            )}</span>
+            <small>${phone}</small>
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+}
+
 async function loadAdminData() {
   adminRefresh.disabled = true;
   adminRefresh.textContent = "Yükleniyor...";
 
   try {
-    const [dashboardData, productsData, tablesData, reportsData] =
-  await Promise.all([
+    const [
+      dashboardData,
+      productsData,
+      tablesData,
+      reportsData,
+      campaignsData,
+      staffData,
+    ] = await Promise.all([
       getJson("/api/admin/dashboard"),
       getJson("/api/admin/product-management"),
       getJson("/api/admin/table-management"),
       getJson("/api/admin/reports"),
+      getJson("/api/admin/campaigns"),
+      getJson("/api/admin/staff"),
     ]);
 
     renderDashboard(dashboardData);
     renderProducts(productsData.products || []);
     renderTables(tablesData.tables || []);
     renderReports(reportsData);
+    renderCampaigns(campaignsData.campaigns || []);
+    renderStaff(staffData.staff || []);
   } catch (error) {
     alert(error.message);
   } finally {
@@ -652,15 +792,161 @@ adminTableList.addEventListener("click", async (event) => {
     alert(error.message);
   }
 });
+function openCampaignModal() {
+  campaignForm.reset();
+
+  const today = new Date().toISOString().slice(0, 10);
+
+  campaignStartDate.value = today;
+  campaignEndDate.value = today;
+
+  campaignModal.hidden = false;
+  document.body.style.overflow = "hidden";
+}
+
+function closeCampaignModalWindow() {
+  campaignModal.hidden = true;
+  document.body.style.overflow = "";
+  campaignForm.reset();
+}
+
+addCampaignButton.addEventListener("click", openCampaignModal);
+
+closeCampaignModal.addEventListener("click", closeCampaignModalWindow);
+
+document.querySelectorAll("[data-close-campaign-modal]").forEach((element) => {
+  element.addEventListener("click", closeCampaignModalWindow);
+});
+
+campaignForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (campaignEndDate.value < campaignStartDate.value) {
+    alert("Bitiş tarihi başlangıç tarihinden önce olamaz.");
+    return;
+  }
+
+  const payload = {
+    name: campaignName.value.trim(),
+    description: campaignDescription.value.trim(),
+    discountPercent: Number(campaignDiscount.value),
+    startDate: campaignStartDate.value,
+    endDate: campaignEndDate.value,
+  };
+
+  saveCampaignButton.disabled = true;
+  saveCampaignButton.textContent = "Kaydediliyor...";
+
+  try {
+    const data = await getJson("/api/admin/campaigns", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    alert(data.message);
+    closeCampaignModalWindow();
+    await loadAdminData();
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    saveCampaignButton.disabled = false;
+    saveCampaignButton.textContent = "Kampanyayı kaydet";
+  }
+});
+
+adminCampaignsList.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-campaign-action]");
+
+  if (!button || button.dataset.campaignAction !== "status") {
+    return;
+  }
+
+  const campaignId = Number(button.dataset.campaignId);
+  const isActive = button.dataset.campaignActive === "true";
+
+  try {
+    const data = await getJson(
+      `/api/admin/campaigns/${campaignId}/status`,
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          isActive: !isActive,
+        }),
+      }
+    );
+
+    alert(data.message);
+    await loadAdminData();
+  } catch (error) {
+    alert(error.message);
+  }
+});
+
+function openStaffModal() {
+  staffForm.reset();
+  staffRole.value = "waiter";
+  staffModal.hidden = false;
+  document.body.style.overflow = "hidden";
+  staffFullName.focus();
+}
+
+function closeStaffModalWindow() {
+  staffModal.hidden = true;
+  document.body.style.overflow = "";
+  staffForm.reset();
+}
+
+addStaffButton.addEventListener("click", openStaffModal);
+closeStaffModal.addEventListener("click", closeStaffModalWindow);
+
+document.querySelectorAll("[data-close-staff-modal]").forEach((element) => {
+  element.addEventListener("click", closeStaffModalWindow);
+});
+
+staffForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const payload = {
+    fullName: staffFullName.value.trim(),
+    email: staffEmail.value.trim(),
+    phone: staffPhone.value.trim(),
+    role: staffRole.value,
+    password: staffPassword.value,
+  };
+
+  saveStaffButton.disabled = true;
+  saveStaffButton.textContent = "Oluşturuluyor...";
+
+  try {
+    const data = await getJson("/api/admin/staff", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    alert(data.message);
+    closeStaffModalWindow();
+    await loadAdminData();
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    saveStaffButton.disabled = false;
+    saveStaffButton.textContent = "Personel hesabını oluştur";
+  }
+});
 
 adminRefresh.addEventListener("click", loadAdminData);
 
 adminLogout.addEventListener("click", async () => {
-  try {
-    await fetch("/api/auth/logout", { method: "POST" });
-  } finally {
-    window.location.href = "/login.html";
-  }
+  await MenuMindRouter.logout();
 });
 
 (async () => {

@@ -37,6 +37,95 @@ const openai = new OpenAI({
 app.use(cors());
 app.use(express.json());
 
+const clientDirectory = path.join(__dirname, "../../client");
+
+function dashboardPathFor(user) {
+  return user?.role === "admin" ? "/yonetici" : "/garson";
+}
+
+function requirePageRole(...allowedRoles) {
+  return (req, res, next) => {
+    const user = req.session.user;
+
+    if (!user) {
+      const returnTo = encodeURIComponent(req.originalUrl);
+      return res.redirect(`/giris?returnTo=${returnTo}`);
+    }
+
+    if (!allowedRoles.includes(user.role)) {
+      return res.redirect(dashboardPathFor(user));
+    }
+
+    next();
+  };
+}
+
+function sendClientPage(fileName) {
+  return (_req, res) => res.sendFile(path.join(clientDirectory, fileName));
+}
+
+async function syncTableStatus(tableId, databaseClient = pool) {
+  const result = await databaseClient.query(
+    `
+      UPDATE restaurant_tables AS restaurant_table
+      SET status = CASE
+        WHEN restaurant_table.status = 'rezerve' THEN 'rezerve'
+        WHEN EXISTS (
+          SELECT 1
+          FROM orders
+          WHERE orders.restaurant_table_id = restaurant_table.id
+            AND orders.status NOT IN ('iptal', 'odendi')
+        ) THEN 'dolu'
+        ELSE 'bos'
+      END
+      WHERE restaurant_table.id = $1
+      RETURNING id, table_number, status
+    `,
+    [tableId]
+  );
+
+  return result.rows[0] || null;
+}
+
+async function syncAllTableStatuses(databaseClient = pool) {
+  await databaseClient.query(`
+    UPDATE restaurant_tables AS restaurant_table
+    SET status = CASE
+      WHEN restaurant_table.status = 'rezerve' THEN 'rezerve'
+      WHEN EXISTS (
+        SELECT 1
+        FROM orders
+        WHERE orders.restaurant_table_id = restaurant_table.id
+          AND orders.status NOT IN ('iptal', 'odendi')
+      ) THEN 'dolu'
+      ELSE 'bos'
+    END
+  `);
+}
+
+// Uygulamanın okunabilir, merkezi sayfa rotaları.
+app.get(["/", "/ana-sayfa"], sendClientPage("index.html"));
+
+app.get(["/giris", "/login.html"], (req, res) => {
+  if (req.session.user) {
+    return res.redirect(dashboardPathFor(req.session.user));
+  }
+
+  return res.sendFile(path.join(clientDirectory, "login.html"));
+});
+
+app.get(
+  ["/garson", "/waiter.html"],
+  requirePageRole("waiter", "admin"),
+  sendClientPage("waiter.html")
+);
+
+app.get(
+  ["/yonetici", "/admin.html"],
+  requirePageRole("admin"),
+  sendClientPage("admin.html")
+);
+
 app.use(express.static(path.join(__dirname, "../../client")));
 
 async function getMenuProducts(cuisine = "") {
@@ -75,7 +164,16 @@ async function getMenuProducts(cuisine = "") {
         products.id,
         categories.name,
         cuisines.name
-      ORDER BY products.id;
+      ORDER BY
+        CASE categories.name
+          WHEN 'Başlangıç' THEN 1
+          WHEN 'Sushi' THEN 2
+          WHEN 'Ana Yemek' THEN 2
+          WHEN 'Tatlı' THEN 3
+          WHEN 'İçecek' THEN 4
+          ELSE 5
+        END,
+        products.id;
     `,
     values
   );
@@ -144,7 +242,7 @@ app.get("/api/tables/qr/:token", async (req, res) => {
     });
   }
 });
-app.get("/api/tables/:tableNumber/qr-image", async (req, res) => {
+async function sendTableQrCode(req, res, shouldDownload = false) {
   try {
     const result = await pool.query(
       `
@@ -180,13 +278,29 @@ app.get("/api/tables/:tableNumber/qr-image", async (req, res) => {
     });
 
     res.set("Content-Type", "image/png");
+
+    if (shouldDownload) {
+      res.set(
+        "Content-Disposition",
+        `attachment; filename="menumind-masa-${table.table_number}-qr.png"`
+      );
+    }
+
     res.send(qrImage);
   } catch (error) {
     res.status(500).json({
       message: "QR kodu oluşturulamadı.",
     });
   }
-});
+}
+
+app.get("/api/tables/:tableNumber/qr-image", (req, res) =>
+  sendTableQrCode(req, res)
+);
+
+app.get("/api/tables/:tableNumber/qr-download", (req, res) =>
+  sendTableQrCode(req, res, true)
+);
 
 app.get("/api/health", (req, res) => {
   res.json({
@@ -471,6 +585,65 @@ app.post("/api/orders", async (req, res) => {
     }
   }
 });
+
+app.get("/api/tables/qr/:token/orders", async (req, res) => {
+  try {
+    const tableResult = await pool.query(
+      `
+        SELECT id, table_number
+        FROM restaurant_tables
+        WHERE qr_token = $1
+      `,
+      [req.params.token]
+    );
+
+    if (!tableResult.rowCount) {
+      return res.status(404).json({
+        message: "Geçersiz QR kodu veya masa bulunamadı.",
+      });
+    }
+
+    const table = tableResult.rows[0];
+    const ordersResult = await pool.query(
+      `
+        SELECT
+          orders.id,
+          orders.status,
+          orders.total_amount,
+          orders.created_at,
+          COALESCE(
+            JSON_AGG(
+              JSON_BUILD_OBJECT(
+                'name', products.name,
+                'quantity', order_items.quantity
+              )
+              ORDER BY order_items.id
+            ) FILTER (WHERE order_items.id IS NOT NULL),
+            '[]'::json
+          ) AS items
+        FROM orders
+        LEFT JOIN order_items ON order_items.order_id = orders.id
+        LEFT JOIN products ON products.id = order_items.product_id
+        WHERE orders.restaurant_table_id = $1
+          AND orders.status NOT IN ('iptal', 'odendi')
+        GROUP BY orders.id, orders.status, orders.total_amount, orders.created_at
+        ORDER BY orders.created_at DESC
+      `,
+      [table.id]
+    );
+
+    res.json({
+      tableNumber: table.table_number,
+      orders: ordersResult.rows,
+    });
+  } catch (error) {
+    console.error("Müşteri sipariş takibi alınamadı:", error);
+    res.status(500).json({
+      message: "Sipariş bilgileri alınamadı.",
+    });
+  }
+});
+
 function requireRole(...allowedRoles) {
   return (req, res, next) => {
     if (!req.session.user) {
@@ -644,7 +817,11 @@ app.patch(
 
     try {
       const currentOrder = await pool.query(
-        `SELECT id, status FROM orders WHERE id = $1`,
+        `
+          SELECT id, status, restaurant_table_id
+          FROM orders
+          WHERE id = $1
+        `,
         [req.params.id]
       );
 
@@ -677,6 +854,8 @@ app.patch(
         `,
         [nextStatus, req.params.id]
       );
+
+      await syncTableStatus(currentOrder.rows[0].restaurant_table_id);
 
       res.json({
         message: "Sipariş durumu güncellendi.",
@@ -955,10 +1134,23 @@ app.get("/api/admin/dashboard", requireRole("admin"), async (req, res) => {
         `),
 
         pool.query(`
-          SELECT
-            status,
-            COUNT(*)::integer AS count
-          FROM restaurant_tables
+          WITH table_states AS (
+            SELECT
+              restaurant_tables.id,
+              CASE
+                WHEN restaurant_tables.status = 'rezerve' THEN 'rezerve'
+                WHEN COUNT(orders.id) FILTER (
+                  WHERE orders.status NOT IN ('iptal', 'odendi')
+                ) > 0 THEN 'dolu'
+                ELSE 'bos'
+              END AS status
+            FROM restaurant_tables
+            LEFT JOIN orders
+              ON orders.restaurant_table_id = restaurant_tables.id
+            GROUP BY restaurant_tables.id, restaurant_tables.status
+          )
+          SELECT status, COUNT(*)::integer AS count
+          FROM table_states
           GROUP BY status
         `),
 
@@ -1085,7 +1277,13 @@ app.get("/api/admin/tables", requireRole("admin"), async (req, res) => {
         restaurant_tables.id,
         restaurant_tables.table_number,
         restaurant_tables.capacity,
-        restaurant_tables.status,
+        CASE
+          WHEN restaurant_tables.status = 'rezerve' THEN 'rezerve'
+          WHEN COUNT(orders.id) FILTER (
+            WHERE orders.status NOT IN ('iptal', 'odendi')
+          ) > 0 THEN 'dolu'
+          ELSE 'bos'
+        END AS status,
         COUNT(orders.id) FILTER (
           WHERE orders.status NOT IN ('iptal', 'odendi')
         )::integer AS active_orders
@@ -1416,12 +1614,20 @@ app.delete("/api/admin/products/:id", requireRole("admin"), async (req, res) => 
 
 app.get("/api/admin/table-management", requireRole("admin"), async (req, res) => {
   try {
+    await syncAllTableStatuses();
+
     const result = await pool.query(`
       SELECT
         restaurant_tables.id,
         restaurant_tables.table_number,
         restaurant_tables.capacity,
-        restaurant_tables.status,
+        CASE
+          WHEN restaurant_tables.status = 'rezerve' THEN 'rezerve'
+          WHEN COUNT(orders.id) FILTER (
+            WHERE orders.status NOT IN ('iptal', 'odendi')
+          ) > 0 THEN 'dolu'
+          ELSE 'bos'
+        END AS status,
         restaurant_tables.qr_token,
         COUNT(orders.id) FILTER (
           WHERE orders.status NOT IN ('iptal', 'odendi')
@@ -1541,6 +1747,372 @@ app.patch(
     }
   }
 );
+// -------------------- KAMPANYA YÖNETİMİ --------------------
+
+app.get("/api/campaigns/active", async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        id,
+        name,
+        description,
+        discount_percent,
+        start_date,
+        end_date
+      FROM campaigns
+      WHERE is_active = TRUE
+        AND start_date <= CURRENT_DATE
+        AND end_date >= CURRENT_DATE
+      ORDER BY discount_percent DESC, end_date ASC
+      LIMIT 1
+    `);
+
+    res.json({
+      campaign: result.rows[0] || null,
+    });
+  } catch (error) {
+    console.error("Aktif kampanya getirme hatası:", error);
+    res.status(500).json({
+      message: "Aktif kampanya bilgisi alınamadı.",
+    });
+  }
+});
+
+app.get("/api/admin/campaigns", requireRole("admin"), async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        id,
+        name,
+        description,
+        discount_percent,
+        TO_CHAR(start_date, 'YYYY-MM-DD') AS start_date,
+        TO_CHAR(end_date, 'YYYY-MM-DD') AS end_date,
+        is_active,
+        CASE
+          WHEN is_active = FALSE THEN 'pasif'
+          WHEN start_date > CURRENT_DATE THEN 'yakında'
+          WHEN end_date < CURRENT_DATE THEN 'süresi doldu'
+          ELSE 'aktif'
+        END AS campaign_status
+      FROM campaigns
+      ORDER BY is_active DESC, start_date DESC, id DESC
+    `);
+
+    res.json({ campaigns: result.rows });
+  } catch (error) {
+    console.error("Kampanya listesi hatası:", error);
+    res.status(500).json({
+      message: "Kampanyalar alınamadı.",
+    });
+  }
+});
+app.get(
+  "/api/admin/campaign-form-data",
+  requireRole("admin"),
+  async (req, res) => {
+    try {
+      const [cuisinesResult, categoriesResult, productsResult] =
+        await Promise.all([
+          pool.query(`SELECT id, name FROM cuisines ORDER BY name`),
+          pool.query(`SELECT id, name FROM categories ORDER BY name`),
+          pool.query(`
+            SELECT
+              products.id,
+              products.name,
+              cuisines.name AS cuisine,
+              categories.name AS category
+            FROM products
+            LEFT JOIN cuisines ON cuisines.id = products.cuisine_id
+            LEFT JOIN categories ON categories.id = products.category_id
+            WHERE products.is_available = TRUE
+            ORDER BY products.name
+          `),
+        ]);
+
+      res.json({
+        cuisines: cuisinesResult.rows,
+        categories: categoriesResult.rows,
+        products: productsResult.rows,
+      });
+    } catch (error) {
+      console.error("Kampanya form verileri hatası:", error);
+      res.status(500).json({
+        message: "Kampanya form bilgileri alınamadı.",
+      });
+    }
+  }
+);
+
+app.post("/api/admin/campaigns", requireRole("admin"), async (req, res) => {
+  const name = String(req.body.name || "").trim();
+  const description = String(req.body.description || "").trim();
+  const discountPercent = Number(req.body.discountPercent);
+  const startDate = String(req.body.startDate || "");
+  const endDate = String(req.body.endDate || "");
+  const appliesTo = String(req.body.appliesTo || "all");
+
+  const cuisineId = Number(req.body.cuisineId);
+  const categoryId = Number(req.body.categoryId);
+
+  const productIds = [
+    ...new Set(
+      (Array.isArray(req.body.productIds) ? req.body.productIds : [])
+        .map(Number)
+        .filter((id) => Number.isInteger(id))
+    ),
+  ];
+
+  const isValidDate =
+    /^\d{4}-\d{2}-\d{2}$/.test(startDate) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(endDate);
+
+  const validScopes = ["all", "cuisine", "category", "products"];
+
+  if (
+    !name ||
+    !Number.isFinite(discountPercent) ||
+    discountPercent <= 0 ||
+    discountPercent > 100 ||
+    !isValidDate ||
+    endDate < startDate ||
+    !validScopes.includes(appliesTo)
+  ) {
+    return res.status(400).json({
+      message: "Kampanya bilgilerini eksiksiz ve doğru gir.",
+    });
+  }
+
+  if (appliesTo === "cuisine" && !Number.isInteger(cuisineId)) {
+    return res.status(400).json({
+      message: "Kampanya için bir mutfak seçmelisin.",
+    });
+  }
+
+  if (appliesTo === "category" && !Number.isInteger(categoryId)) {
+    return res.status(400).json({
+      message: "Kampanya için bir kategori seçmelisin.",
+    });
+  }
+
+  if (appliesTo === "products" && productIds.length === 0) {
+    return res.status(400).json({
+      message: "Kampanya için en az bir ürün seçmelisin.",
+    });
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const campaignResult = await client.query(
+      `
+        INSERT INTO campaigns (
+          name,
+          description,
+          discount_percent,
+          start_date,
+          end_date,
+          is_active,
+          applies_to,
+          cuisine_id,
+          category_id
+        )
+        VALUES ($1, $2, $3, $4::date, $5::date, true, $6, $7, $8)
+        RETURNING id, name, discount_percent, applies_to
+      `,
+      [
+        name,
+        description || null,
+        discountPercent,
+        startDate,
+        endDate,
+        appliesTo,
+        appliesTo === "cuisine" ? cuisineId : null,
+        appliesTo === "category" ? categoryId : null,
+      ]
+    );
+
+    const campaign = campaignResult.rows[0];
+
+    if (appliesTo === "products") {
+      await client.query(
+        `
+          INSERT INTO campaign_products (campaign_id, product_id)
+          SELECT $1::integer, UNNEST($2::integer[])
+          ON CONFLICT DO NOTHING
+        `,
+        [campaign.id, productIds]
+      );
+    }
+
+    await client.query("COMMIT");
+
+    res.status(201).json({
+      message: "Kampanya oluşturuldu.",
+      campaign,
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Kampanya oluşturma hatası:", error);
+    res.status(500).json({
+      message: "Kampanya oluşturulamadı.",
+    });
+  } finally {
+    client.release();
+  }
+});
+
+app.patch(
+  "/api/admin/campaigns/:id/status",
+  requireRole("admin"),
+  async (req, res) => {
+    const campaignId = Number(req.params.id);
+    const { isActive } = req.body;
+
+    if (!Number.isInteger(campaignId) || typeof isActive !== "boolean") {
+      return res.status(400).json({
+        message: "Geçerli kampanya ve durum bilgisi gönderilmelidir.",
+      });
+    }
+
+    try {
+      const result = await pool.query(
+        `
+          UPDATE campaigns
+          SET is_active = $1::boolean
+          WHERE id = $2::integer
+          RETURNING id, name, is_active
+        `,
+        [isActive, campaignId]
+      );
+
+      if (!result.rowCount) {
+        return res.status(404).json({
+          message: "Kampanya bulunamadı.",
+        });
+      }
+
+      res.json({
+        message: isActive
+          ? "Kampanya aktifleştirildi."
+          : "Kampanya pasifleştirildi.",
+        campaign: result.rows[0],
+      });
+    } catch (error) {
+      console.error("Kampanya durumu güncelleme hatası:", error);
+      res.status(500).json({
+        message: "Kampanya durumu güncellenemedi.",
+      });
+    }
+  }
+);
+
+// -------------------- PERSONEL YÖNETİMİ --------------------
+
+app.get("/api/admin/staff", requireRole("admin"), async (_req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        users.id,
+        users.full_name,
+        users.email,
+        users.phone,
+        users.created_at,
+        roles.name AS role
+      FROM users
+      INNER JOIN roles ON roles.id = users.role_id
+      WHERE roles.name IN ('waiter', 'admin')
+      ORDER BY
+        CASE WHEN roles.name = 'admin' THEN 0 ELSE 1 END,
+        users.full_name ASC
+    `);
+
+    res.json({ staff: result.rows });
+  } catch (error) {
+    console.error("Personel listesi alınamadı:", error);
+    res.status(500).json({ message: "Personel listesi alınamadı." });
+  }
+});
+
+app.post("/api/admin/staff", requireRole("admin"), async (req, res) => {
+  const fullName = String(req.body.fullName || "")
+    .trim()
+    .replace(/\s+/g, " ");
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const phone = String(req.body.phone || "").trim();
+  const role = String(req.body.role || "").trim();
+  const password = String(req.body.password || "");
+
+  if (fullName.length < 2 || fullName.length > 100) {
+    return res.status(400).json({
+      message: "Ad soyad 2 ile 100 karakter arasında olmalıdır.",
+    });
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) {
+    return res.status(400).json({
+      message: "Geçerli bir e-posta adresi girilmelidir.",
+    });
+  }
+
+  if (phone.length > 20) {
+    return res.status(400).json({
+      message: "Telefon numarası en fazla 20 karakter olabilir.",
+    });
+  }
+
+  if (!["waiter", "admin"].includes(role)) {
+    return res.status(400).json({
+      message: "Personel rolü garson veya yönetici olmalıdır.",
+    });
+  }
+
+  if (password.length < 6 || password.length > 128) {
+    return res.status(400).json({
+      message: "Şifre 6 ile 128 karakter arasında olmalıdır.",
+    });
+  }
+
+  try {
+    const roleResult = await pool.query(
+      "SELECT id FROM roles WHERE name = $1",
+      [role]
+    );
+
+    if (!roleResult.rowCount) {
+      return res.status(400).json({
+        message: "Seçilen personel rolü sistemde tanımlı değil.",
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+    const result = await pool.query(
+      `
+        INSERT INTO users (role_id, full_name, email, password_hash, phone)
+        VALUES ($1, $2, $3, $4, $5)
+        RETURNING id, full_name, email, phone, created_at
+      `,
+      [roleResult.rows[0].id, fullName, email, passwordHash, phone || null]
+    );
+
+    res.status(201).json({
+      message: "Personel hesabı oluşturuldu.",
+      staff: { ...result.rows[0], role },
+    });
+  } catch (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({
+        message: "Bu e-posta ile kayıtlı bir personel zaten var.",
+      });
+    }
+
+    console.error("Personel hesabı oluşturulamadı:", error);
+    res.status(500).json({ message: "Personel hesabı oluşturulamadı." });
+  }
+});
+
 // -------------------- YÖNETİCİ RAPORLARI --------------------
 
 app.get("/api/admin/reports", requireRole("admin"), async (req, res) => {

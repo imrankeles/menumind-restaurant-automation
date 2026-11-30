@@ -11,6 +11,43 @@
   Hesabım
 </button>
 
+<button id="order-tracking-access" class="order-tracking-access" type="button" hidden>
+  <span>⌁</span>
+  Siparişlerim
+</button>
+
+<div id="order-tracking-modal" class="payment-modal" hidden>
+  <div class="payment-modal__backdrop" data-close-order-tracking></div>
+
+  <section
+    class="payment-modal__content order-tracking-modal__content"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="order-tracking-title"
+  >
+    <button
+      id="close-order-tracking-modal"
+      class="payment-modal__close"
+      type="button"
+      aria-label="Sipariş takibini kapat"
+    >
+      ×
+    </button>
+
+    <p class="payment-modal__eyebrow">CANLI SİPARİŞ TAKİBİ</p>
+    <h2 id="order-tracking-title">Siparişlerim</h2>
+    <p id="order-tracking-table-label" class="payment-modal__table"></p>
+
+    <div id="order-tracking-state" class="order-tracking-state">
+      Siparişlerin yükleniyor...
+    </div>
+
+    <button id="refresh-order-tracking" class="refresh-order-tracking" type="button">
+      ↻ Durumu yenile
+    </button>
+  </section>
+</div>
+
 <div id="payment-modal" class="payment-modal" hidden>
   <div class="payment-modal__backdrop" data-close-payment></div>
 
@@ -116,11 +153,14 @@
 
     <div class="header-actions">
       <button id="open-cart-button" class="cart-button" type="button">
-        <span>Sepet</span>
-        <span id="cart-count">0</span>
+        <svg class="cart-button__icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 4h14v16H5zM8 2v4M16 2v4M8 11h8M8 15h5" />
+        </svg>
+        <span>Siparişlerim</span>
+        <span id="cart-count">0 ürün</span>
       </button>
 
-      <a class="login-button" href="/login.html">Giriş Yap</a>
+      <a class="login-button" href="/giris">Giriş Yap</a>
     </div>
   </div>
 </header>
@@ -136,22 +176,21 @@
           QR kod ile masa bağlantısı doğrulandı.
         </p>
       </section>
-<section class="hero">
-  <div class="hero-shell hero-recipe">
-    <div class="hero-copy">
+<section class="hero hero-v3">
+  <div class="hero-v3__shell assistant-section">
+    <div class="hero-v3__copy">
       <p class="eyebrow">KİŞİSELLEŞTİRİLMİŞ RESTORAN DENEYİMİ</p>
 
       <h1>
-        Bugün ne yemek
-        <span>istediğini söyle.</span>
+        Bugün ne yemek <span>istersiniz?</span>
       </h1>
 
-      <p class="hero-description">
-        MenuMind; damak zevkine, alerjen bilgilerine ve o anki
-        isteğine göre menüden sana uygun seçenekleri bulur.
+      <p class="hero-v3__description">
+        Damak zevkinizi, alerjenlerinizi veya o anki isteğinizi yazın;
+        MenuMind menüden sizin için uygun seçenekleri bulsun.
       </p>
 
-      <div class="hero-actions">
+      <div class="hero-v3__actions">
         <a class="primary-button" href="#assistant">
           Öneri almaya başla
           <span>→</span>
@@ -162,38 +201,25 @@
         </a>
       </div>
 
-      <p class="hero-note">
-        ✦ Alerjen bilgileri · Kişisel öneriler · Masaya hızlı sipariş
-      </p>
-    </div>
-
-    <div class="hero-menu-showcase" aria-label="Menü seçenekleri">
-      <a class="hero-dish-card dish-asian" href="#menu">
-        <div class="dish-content">
-          <span>ASYA MUTFAĞI</span>
-          <strong>Sushi & Noodle</strong>
-        </div>
-      </a>
-
-      <a class="hero-dish-card dish-turkish" href="#menu">
-        <div class="dish-content">
-          <span>TÜRK MUTFAĞI</span>
-          <strong>Geleneksel tatlar</strong>
-        </div>
-      </a>
-
-      <a class="hero-dish-card dish-italian" href="#menu">
-        <div class="dish-content">
-          <span>İTALYAN MUTFAĞI</span>
-          <strong>Pizza & Makarna</strong>
-        </div>
-      </a>
-
-      <div class="hero-menu-badge">
-        <span>YAPAY ZEKÂ</span>
-        <strong>Senin için<br>seçiyor.</strong>
+      <div class="hero-v3__links" aria-label="Mutfak seçenekleri">
+        <a href="#menu">Asya mutfağı</a>
+        <a href="#menu">Türk mutfağı</a>
+        <a href="#menu">İtalyan mutfağı</a>
       </div>
     </div>
+
+    <a class="hero-v3__visual" href="#menu" aria-label="Menüyü incele">
+      <img
+        src="assets/images/restaurant-hero-ambience.png"
+        alt="Sıcak ışıklarla hazırlanmış modern restoran salonu"
+      />
+
+      <div class="hero-v3__visual-caption">
+        <span>BUGÜNÜN SEÇKİSİ</span>
+        <strong>Menüdeki lezzetleri keşfedin.</strong>
+        <small>Menüyü incelemek için dokunun.</small>
+      </div>
+    </a>
   </div>
 </section>
       
@@ -255,10 +281,11 @@
       </section>
 
       <section id="menu" class="menu-section">
-        <p class="eyebrow">RESTORAN MENÜSÜ</p>
-        <h2 id="menu-title">Bugün ne yemek istersin?</h2>
+        <h2 id="menu-title">Restoran Menüsü</h2>
 
         <div id="cuisine-filters" class="cuisine-filters"></div>
+
+        <p id="active-cuisine-label" class="active-cuisine-label" hidden></p>
 
         <div id="menu-list" class="menu-grid"></div>
       </section>
@@ -367,6 +394,7 @@
 </footer>
    
 
-    <script src="js/app.js"></script>
+    <script src="js/router.js"></script>
+    <script src="js/app.js?v=4"></script>
   </body>
 </html>

@@ -143,7 +143,7 @@ async function loadOrders() {
     const response = await fetch("/api/waiter/orders");
 
     if (response.status === 401 || response.status === 403) {
-      window.location.href = "/login.html";
+      MenuMindRouter.go(MenuMindRouter.routes.login, { replace: true });
       return;
     }
 
@@ -186,20 +186,14 @@ async function updateOrderStatus(orderId, status) {
 }
 
 async function checkSession() {
-  try {
-    const response = await fetch("/api/auth/me");
-    const data = await response.json();
+  const user = await MenuMindRouter.requireRole(["waiter", "admin"]);
 
-    if (!data.user || !["waiter", "admin"].includes(data.user.role)) {
-      window.location.href = "/login.html";
-      return;
-    }
-
-    staffName.textContent = data.user.fullName;
-    await loadOrders();
-  } catch {
-    window.location.href = "/login.html";
+  if (!user) {
+    return;
   }
+
+  staffName.textContent = user.fullName;
+  await loadOrders();
 }
 
 orderFilters.addEventListener("click", (event) => {
@@ -231,8 +225,7 @@ waiterOrders.addEventListener("change", (event) => {
 document.querySelector("#refresh-orders-button").addEventListener("click", loadOrders);
 
 document.querySelector("#logout-button").addEventListener("click", async () => {
-  await fetch("/api/auth/logout", { method: "POST" });
-  window.location.href = "/login.html";
+  await MenuMindRouter.logout();
 });
 
 checkSession();
