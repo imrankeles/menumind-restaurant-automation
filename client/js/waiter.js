@@ -1,10 +1,16 @@
-const staffName = document.querySelector("#staff-name");
 const waiterOrders = document.querySelector("#waiter-orders");
 const waiterMessage = document.querySelector("#waiter-message");
 const orderFilters = document.querySelector("#order-filters");
+const tableGrid = document.querySelector("#waiter-tables");
+const tableDetails = document.querySelector("#waiter-table-details");
+const tableTitle = document.querySelector("#waiter-table-title");
+const tableMessage = document.querySelector("#waiter-table-message");
+const tableOrders = document.querySelector("#waiter-table-orders");
 
 let allOrders = [];
+let allTables = [];
 let activeFilter = "all";
+let selectedTableNumber = null;
 
 function escapeHtml(value = "") {
   return String(value)
@@ -47,11 +53,12 @@ function updateStats() {
     ).length;
 }
 
+function getOpenOrders() {
+  return allOrders.filter((order) => !["odendi", "iptal"].includes(order.status));
+}
+
 function getVisibleOrders() {
-  // Ödenen siparişler garsonun aktif listesinden kaybolur.
-  const activeOrders = allOrders.filter(
-  (order) => order.status !== "odendi" && order.status !== "iptal"
-);
+  const activeOrders = getOpenOrders();
   if (activeFilter === "all") {
     return activeOrders;
   }
@@ -74,68 +81,114 @@ function renderOrders() {
     return;
   }
 
-  waiterOrders.innerHTML = visibleOrders
-    .map((order) => {
-      const items = Array.isArray(order.items) ? order.items : [];
+  waiterOrders.innerHTML = visibleOrders.map(renderOrderCard).join("");
+}
 
-      const itemHtml = items
-        .map(
-          (item) => `
-            <li>
-              <span><b>${item.quantity}×</b> ${escapeHtml(item.name)}</span>
-              ${item.note ? `<small>Not: ${escapeHtml(item.note)}</small>` : ""}
-            </li>
-          `
-        )
-        .join("");
+function renderOrderCard(order) {
+  const items = Array.isArray(order.items) ? order.items : [];
 
-      return `
-        <article class="waiter-order-card" data-status="${order.status}">
-          <div class="order-card-top">
-            <div>
-              <span class="table-label">MASA ${order.table_number}</span>
-              <h3>Sipariş #${order.id}</h3>
-            </div>
-
-            <span class="order-time">${formatDate(order.created_at)}</span>
-          </div>
-
-          <ul class="waiter-order-items">
-            ${itemHtml}
-          </ul>
-
-          <div class="order-card-bottom">
-            <strong>${formatPrice(order.total_amount)}</strong>
-
-            <select
-              class="order-status-select"
-              data-order-id="${order.id}"
-              aria-label="Sipariş durumu"
-            >
-              ${[
-                "yeni",
-                "hazırlanıyor",
-                "hazır",
-                "teslim edildi",
-                "hesap istendi",
-                "iptal"
-              ]
-                .map(
-                  (status) => `
-                    <option value="${status}" ${
-                      order.status === status ? "selected" : ""
-                    }>
-                      ${status}
-                    </option>
-                  `
-                )
-                .join("")}
-            </select>
-          </div>
-        </article>
-      `;
-    })
+  const itemHtml = items
+    .map(
+      (item) => `
+        <li>
+          <span><b>${escapeHtml(item.quantity)}×</b> ${escapeHtml(item.name)}</span>
+          ${item.note ? `<small>Not: ${escapeHtml(item.note)}</small>` : ""}
+        </li>
+      `
+    )
     .join("");
+
+  return `
+    <article class="waiter-order-card" data-status="${escapeHtml(order.status)}">
+      <div class="order-card-top">
+        <div>
+          <span class="table-label">MASA ${escapeHtml(order.table_number)}</span>
+          <h3>Sipariş #${escapeHtml(order.id)}</h3>
+        </div>
+
+        <span class="order-time">${formatDate(order.created_at)}</span>
+      </div>
+
+      <ul class="waiter-order-items">
+        ${itemHtml}
+      </ul>
+
+      <div class="order-card-bottom">
+        <strong>${formatPrice(order.total_amount)}</strong>
+
+        <select
+          class="order-status-select"
+          data-order-id="${escapeHtml(order.id)}"
+          aria-label="Sipariş durumu"
+        >
+          ${[
+            "yeni",
+            "hazırlanıyor",
+            "hazır",
+            "teslim edildi",
+            "hesap istendi",
+            "iptal"
+          ]
+            .map(
+              (status) => `
+                <option value="${status}" ${
+                  order.status === status ? "selected" : ""
+                }>
+                  ${status}
+                </option>
+              `
+            )
+            .join("")}
+        </select>
+      </div>
+    </article>
+  `;
+}
+
+function renderTables() {
+  const openOrders = getOpenOrders();
+  if (!allTables.some((table) => String(table.table_number) === selectedTableNumber)) {
+    selectedTableNumber = null;
+  }
+
+  tableGrid.innerHTML = allTables.map((table) => {
+    const tableNumber = String(table.table_number);
+    const orders = openOrders.filter((order) => String(order.table_number) === tableNumber);
+    const billRequested = orders.some((order) => order.status === "hesap istendi");
+    const tableState = orders.length ? "occupied" : table.reserved ? "reserved" : "empty";
+    let status = table.reserved ? "Rezerve" : "Boş";
+
+    if (orders.length) {
+      status = billRequested ? "Hesap istendi" : `${orders.length} açık sipariş`;
+    }
+
+    return `
+      <button class="waiter-table-button" type="button"
+        data-table-number="${escapeHtml(tableNumber)}" data-table-state="${tableState}"
+        aria-pressed="${tableNumber === selectedTableNumber}" aria-controls="waiter-table-details">
+        <span class="waiter-table-top">Masa ${escapeHtml(tableNumber)}</span>
+        <span class="waiter-table-status">${status}</span>
+      </button>
+    `;
+  }).join("") || "<p>Henüz masa eklenmemiş.</p>";
+
+  renderSelectedTable();
+}
+
+function renderSelectedTable() {
+  tableDetails.hidden = selectedTableNumber === null;
+  if (tableDetails.hidden) {
+    return;
+  }
+
+  const orders = getOpenOrders().filter(
+    (order) => String(order.table_number) === selectedTableNumber
+  );
+
+  tableTitle.textContent = `Masa ${selectedTableNumber} siparişleri`;
+  tableOrders.innerHTML = orders.length
+    ? orders.map(renderOrderCard).join("")
+    : '<p class="empty-orders">Bu masada açık sipariş yok.</p>';
 }
 
 async function loadOrders() {
@@ -154,15 +207,30 @@ async function loadOrders() {
     }
 
     allOrders = data.orders;
+    allTables = data.tables || [];
     updateStats();
     renderOrders();
+    renderTables();
     showWaiterMessage("");
   } catch (error) {
     showWaiterMessage(error.message, "error");
+    if (!allTables.length) {
+      tableGrid.textContent = "Masalar yüklenemedi. Yenile düğmesiyle tekrar deneyebilirsin.";
+    }
   }
 }
 
-async function updateOrderStatus(orderId, status) {
+async function updateOrderStatus(select, messageTarget) {
+  const { orderId } = select.dataset;
+  const status = select.value;
+  select.disabled = true;
+
+  function showStatusMessage(message, type) {
+    messageTarget.textContent = message;
+    messageTarget.classList.remove("error", "success");
+    messageTarget.classList.add(type);
+  }
+
   try {
     const response = await fetch(`/api/waiter/orders/${orderId}/status`, {
       method: "PATCH",
@@ -178,11 +246,28 @@ async function updateOrderStatus(orderId, status) {
       throw new Error(data.message || "Sipariş durumu güncellenemedi.");
     }
 
-    showWaiterMessage(`Sipariş #${orderId}: ${status}`, "success");
     await loadOrders();
+    showStatusMessage(`Sipariş #${orderId}: ${status}`, "success");
   } catch (error) {
-    showWaiterMessage(error.message, "error");
+    const order = allOrders.find((item) => String(item.id) === orderId);
+    if (order) {
+      select.value = order.status;
+    }
+    showStatusMessage(error.message, "error");
+  } finally {
+    select.disabled = false;
   }
+}
+
+function renderSessionInfo(user) {
+  const loginTime = user.loggedInAt ? new Date(user.loggedInAt) : null;
+  const validLoginTime = loginTime && !Number.isNaN(loginTime.getTime());
+
+  document.querySelector("#waiter-full-name").textContent = user.fullName || "—";
+  document.querySelector("#waiter-login-time").textContent = validLoginTime
+    ? loginTime.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
+    : "—";
+  document.querySelector("#waiter-session-info").hidden = false;
 }
 
 async function checkSession() {
@@ -192,7 +277,7 @@ async function checkSession() {
     return;
   }
 
-  staffName.textContent = user.fullName;
+  renderSessionInfo(user);
   await loadOrders();
 }
 
@@ -214,12 +299,32 @@ orderFilters.addEventListener("click", (event) => {
   renderOrders();
 });
 
-waiterOrders.addEventListener("change", (event) => {
-  const select = event.target.closest(".order-status-select");
+tableGrid.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-table-number]");
 
-  if (select) {
-    updateOrderStatus(select.dataset.orderId, select.value);
+  if (!button) {
+    return;
   }
+
+  const { tableNumber } = button.dataset;
+  selectedTableNumber = selectedTableNumber === tableNumber ? null : tableNumber;
+  tableGrid.querySelectorAll("button[data-table-number]").forEach((table) => {
+    table.setAttribute("aria-pressed", String(table.dataset.tableNumber === selectedTableNumber));
+  });
+  tableMessage.textContent = "";
+  renderSelectedTable();
+});
+
+[
+  [waiterOrders, waiterMessage],
+  [tableOrders, tableMessage],
+].forEach(([container, messageTarget]) => {
+  container.addEventListener("change", (event) => {
+    const select = event.target.closest(".order-status-select");
+    if (select) {
+      updateOrderStatus(select, messageTarget);
+    }
+  });
 });
 
 document.querySelector("#refresh-orders-button").addEventListener("click", loadOrders);

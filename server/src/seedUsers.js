@@ -6,15 +6,19 @@ const  pool  = require("./db");
 const demoUsers = [
   {
     role: "waiter",
-    fullName: "Ayşe Garson",
-    email: "garson@menumind.local",
+    fullName: "Ayşe Yılmaz",
+    email: "ayseyilmaz@menumind.local",
+    previousEmail: "garson@menumind.local",
+    previousName: "Ayşe Garson",
     password: process.env.DEMO_WAITER_PASSWORD,
     phone: "05000000001"
   },
   {
     role: "admin",
-    fullName: "Deniz Yönetici",
-    email: "yonetici@menumind.local",
+    fullName: "Deniz Kaya",
+    email: "denizkaya@menumind.local",
+    previousEmail: "yonetici@menumind.local",
+    previousName: "Deniz Yönetici",
     password: process.env.DEMO_ADMIN_PASSWORD,
     phone: "05000000002"
   }
@@ -53,8 +57,14 @@ async function seedUsers() {
       const passwordHash = await bcrypt.hash(demoUser.password, 12);
 
       const existingUser = await client.query(
-        `SELECT id FROM users WHERE email = $1`,
-        [demoUser.email]
+        `
+          SELECT id
+          FROM users
+          WHERE email = $1 OR (email = $2 AND role_id = $3 AND full_name IN ($4, $5))
+          ORDER BY (email = $1) DESC
+          LIMIT 1
+        `,
+        [demoUser.email, demoUser.previousEmail, roleResult.rows[0].id, demoUser.fullName, demoUser.previousName]
       );
 
       if (existingUser.rowCount > 0) {
@@ -65,15 +75,17 @@ async function seedUsers() {
               role_id = $1,
               full_name = $2,
               password_hash = $3,
-              phone = $4
-            WHERE email = $5
+              phone = $4,
+              email = $5
+            WHERE id = $6
           `,
           [
             roleResult.rows[0].id,
             demoUser.fullName,
             passwordHash,
             demoUser.phone,
-            demoUser.email
+            demoUser.email,
+            existingUser.rows[0].id
           ]
         );
       } else {

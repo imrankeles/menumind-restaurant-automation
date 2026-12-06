@@ -194,18 +194,27 @@ function createProductCards(products) {
   return products
     .map((item) => {
       const image = productImages[item.name] || productImages.default;
+      const isDrink = item.category === "İçecek";
+      const imageHtml = `
+        <img
+          class="${isDrink ? "menu-card-drink-image" : "menu-card-image"}"
+          src="${image}"
+          alt="${escapeHtml(item.name)}"
+          loading="lazy"
+        />
+      `;
       const allergens = item.allergens?.length
         ? `Alerjen: ${item.allergens.join(", ")}`
         : "Bildirilen alerjen bulunmuyor.";
 
       return `
         <article class="menu-card">
-          <img
-            class="menu-card-image"
-            src="${image}"
-            alt="${escapeHtml(item.name)}"
-            loading="lazy"
-          />
+          ${isDrink ? `
+            <div class="menu-card-drink-frame">
+              <img class="menu-card-drink-backdrop" src="${image}" alt="" loading="lazy" />
+              ${imageHtml}
+            </div>
+          ` : imageHtml}
           <p class="menu-card-category">
             ${escapeHtml(item.cuisine)} · ${escapeHtml(item.category)}
           </p>

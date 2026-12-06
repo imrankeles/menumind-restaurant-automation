@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Garson Paneli | MenuMind</title>
-    <link rel="stylesheet" href="./css/style.css">
+    <link rel="stylesheet" href="./css/style.css?v=waiter-18">
   </head>
 
   <body class="waiter-page">
@@ -23,17 +23,24 @@
     </header>
 
     <main class="waiter-main">
-      <section class="waiter-welcome">
-        <div>
-          <p class="eyebrow">GARSON PANELİ</p>
-          <h1>Merhaba, <span id="staff-name">...</span></h1>
-          <p>Gelen siparişleri takip et ve müşterilere zamanında ulaştır.</p>
-        </div>
+      <div class="waiter-toolbar">
+        <h1>Garson Paneli</h1>
 
         <button id="refresh-orders-button" class="refresh-button" type="button">
           ↻ Yenile
         </button>
-      </section>
+      </div>
+
+      <dl id="waiter-session-info" class="waiter-session-info" hidden>
+        <div>
+          <dt>Ad soyad</dt>
+          <dd id="waiter-full-name"></dd>
+        </div>
+        <div>
+          <dt>Giriş saati</dt>
+          <dd id="waiter-login-time"></dd>
+        </div>
+      </dl>
 
       <section class="waiter-stats">
         <article>
@@ -76,9 +83,19 @@
 
         <div id="waiter-orders" class="waiter-orders"></div>
       </section>
+
+      <section class="waiter-table-section" aria-labelledby="waiter-tables-title">
+        <h2 id="waiter-tables-title">Masalar</h2>
+        <div id="waiter-tables" class="waiter-table-grid"></div>
+        <section id="waiter-table-details" aria-labelledby="waiter-table-title" hidden>
+          <h3 id="waiter-table-title"></h3>
+          <p id="waiter-table-message" aria-live="polite"></p>
+          <div id="waiter-table-orders" class="waiter-orders"></div>
+        </section>
+      </section>
     </main>
 
     <script src="/js/router.js"></script>
-    <script src="/js/waiter.js?v=3"></script>
+    <script src="/js/waiter.js?v=9"></script>
   </body>
 </html>

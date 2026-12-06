@@ -710,7 +710,8 @@ app.post("/api/auth/login", async (req, res) => {
       id: user.id,
       fullName: user.full_name,
       email: user.email,
-      role: user.role
+      role: user.role,
+      loggedInAt: new Date().toISOString()
     };
 
     res.json({
@@ -749,7 +750,7 @@ app.get(
   requireRole("waiter", "admin"),
   async (req, res) => {
     try {
-      const result = await pool.query(`
+      const ordersQuery = `
         SELECT
           orders.id,
           orders.status,
@@ -788,9 +789,17 @@ app.get(
             ELSE 5
           END,
           orders.created_at ASC;
-      `);
+      `;
+      const [orders, tables] = await Promise.all([
+        pool.query(ordersQuery),
+        pool.query(`
+          SELECT table_number, status = 'rezerve' AS reserved
+          FROM restaurant_tables
+          ORDER BY table_number
+        `),
+      ]);
 
-      res.json({ orders: result.rows });
+      res.json({ orders: orders.rows, tables: tables.rows });
     } catch (error) {
       res.status(500).json({
         message: "Garson siparişleri getirilemedi."
@@ -1155,9 +1164,9 @@ app.get("/api/admin/dashboard", requireRole("admin"), async (req, res) => {
         `),
 
         pool.query(`
-          SELECT COALESCE(SUM(amount), 0) AS total_revenue
-          FROM payments
-          WHERE payment_status = 'odendi'
+          SELECT COALESCE(SUM(total_amount), 0) AS total_revenue
+          FROM orders
+          WHERE status IN ('teslim edildi', 'hesap istendi', 'odendi')
         `),
 
         pool.query(`
@@ -2037,17 +2046,17 @@ app.get("/api/admin/staff", requireRole("admin"), async (_req, res) => {
 });
 
 app.post("/api/admin/staff", requireRole("admin"), async (req, res) => {
-  const fullName = String(req.body.fullName || "")
-    .trim()
-    .replace(/\s+/g, " ");
+  const firstName = String(req.body.firstName || "").trim();
+  const lastName = String(req.body.lastName || "").trim();
+  const fullName = `${firstName} ${lastName}`.trim().replace(/\s+/g, " ");
   const email = String(req.body.email || "").trim().toLowerCase();
   const phone = String(req.body.phone || "").trim();
   const role = String(req.body.role || "").trim();
   const password = String(req.body.password || "");
 
-  if (fullName.length < 2 || fullName.length > 100) {
+  if (!firstName || !lastName || fullName.length > 100) {
     return res.status(400).json({
-      message: "Ad soyad 2 ile 100 karakter arasında olmalıdır.",
+      message: "Ad ve soyad zorunludur. Birlikte en fazla 100 karakter olabilir.",
     });
   }
 

@@ -354,13 +354,42 @@ p {
   background: var(--white);
 }
 
-.menu-card-image {
+.menu-card-image,
+.menu-card-drink-frame {
   width: calc(100% + 56px);
   height: 178px;
   margin: -28px -28px 22px;
   border-radius: 19px 19px 0 0;
   object-fit: cover;
   background: #edf3ef;
+}
+
+.menu-card-drink-frame {
+  position: relative;
+  flex-shrink: 0;
+  height: clamp(178px, 18vw, 210px);
+  overflow: hidden;
+  background: #f6eee6;
+}
+
+.menu-card-drink-image,
+.menu-card-drink-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.menu-card-drink-backdrop {
+  object-fit: cover;
+  filter: blur(14px);
+  transform: scale(1.2);
+  opacity: 0.75;
+}
+
+.menu-card-drink-image {
+  object-fit: contain;
+  object-position: center;
 }
 
 .menu-card-category {
@@ -1694,7 +1723,14 @@ p {
 .staff-login-page,
 .waiter-page {
   min-height: 100vh;
+}
+
+.staff-login-page {
   background: #fffaf5;
+}
+
+.waiter-page {
+  background: #eaf0f6;
 }
 
 .login-layout {
@@ -1866,46 +1902,73 @@ p {
 }
 
 .waiter-main {
+  --waiter-stat-columns: 4;
+  --waiter-stat-gap: 14px;
   width: min(1180px, calc(100% - 48px));
   margin: 28px auto 70px;
 }
 
-.waiter-welcome {
+.waiter-toolbar {
   display: flex;
-  align-items: end;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 36px;
-  border-radius: 28px;
-  color: #fff;
-  background: #19372f;
+  gap: 12px;
 }
 
-.waiter-welcome h1 {
-  margin: 9px 0;
-  font-size: clamp(2rem, 4vw, 3.4rem);
-  letter-spacing: -0.06em;
-}
-
-.waiter-welcome p:not(.eyebrow) {
+.waiter-toolbar h1 {
   margin: 0;
-  color: rgba(255, 255, 255, 0.7);
+  font-size: clamp(1.5rem, 3vw, 2rem);
 }
 
-.waiter-welcome .eyebrow {
-  color: #f8aa75;
+.waiter-session-info:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  box-sizing: border-box;
+  width: min(100%, calc((100% + var(--waiter-stat-gap)) / var(--waiter-stat-columns) * 2 - var(--waiter-stat-gap)));
+  margin: 16px 0 0;
+  padding: 14px;
+  border: 1px solid #efddd0;
+  border-radius: 18px;
+  background: #fff;
 }
 
-.waiter-welcome .refresh-button {
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.24);
-  background: rgba(255, 255, 255, 0.1);
+.waiter-session-info div {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.waiter-session-info div:first-child {
+  flex: 1 1 100px;
+}
+
+.waiter-session-info div:last-child {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #eef8f2;
+}
+
+.waiter-session-info dt {
+  color: #52645d;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.waiter-session-info dd {
+  margin: 0;
+  font-size: clamp(1.125rem, 2.5vw, 1.5rem);
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .waiter-stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
+  grid-template-columns: repeat(var(--waiter-stat-columns), minmax(0, 1fr));
+  gap: var(--waiter-stat-gap);
   margin: 22px 0 42px;
 }
 
@@ -1993,11 +2056,125 @@ p {
   margin-top: 12px;
 }
 
+.waiter-table-section {
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid #efddd0;
+}
+
+.waiter-table-section h2,
+#waiter-table-title {
+  margin: 0 0 12px;
+  color: #19372f;
+}
+
+.waiter-table-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: 12px;
+}
+
+.waiter-table-button {
+  --table-ink: #075637;
+  --table-border: #54b77d;
+  --table-card: #dcf7e5;
+  --table-surface: #007942;
+  --table-surface-ink: #fff;
+  --table-seat: #23965b;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 16px 8px 10px;
+  border: 1px solid var(--table-border);
+  border-radius: 16px;
+  color: var(--table-ink);
+  background: var(--table-card);
+  font: inherit;
+  cursor: pointer;
+}
+
+.waiter-table-button[data-table-state="occupied"] {
+  --table-ink: #8c1730;
+  --table-border: #ea7681;
+  --table-card: #ffe1e4;
+  --table-surface: #c42034;
+  --table-seat: #d94555;
+}
+
+.waiter-table-button[data-table-state="reserved"] {
+  --table-ink: #69400b;
+  --table-border: #eaae40;
+  --table-card: #ffedbd;
+  --table-surface: #ffba22;
+  --table-surface-ink: #422800;
+  --table-seat: #bd720c;
+}
+
+.waiter-table-button:hover {
+  border-color: var(--table-ink);
+}
+
+.waiter-table-button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--table-ink);
+}
+
+.waiter-table-button:focus-visible {
+  outline: 2px solid var(--table-ink);
+  outline-offset: 2px;
+}
+
+.waiter-table-top {
+  position: relative;
+  min-width: 76px;
+  padding: 10px;
+  border: 1px solid var(--table-border);
+  border-radius: 32px;
+  color: var(--table-surface-ink);
+  background: var(--table-surface);
+  font-weight: 800;
+}
+
+.waiter-table-top::before,
+.waiter-table-top::after {
+  position: absolute;
+  left: 50%;
+  width: 22px;
+  height: 4px;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background: var(--table-seat);
+  content: "";
+}
+
+.waiter-table-top::before { top: -6px; }
+.waiter-table-top::after { bottom: -6px; }
+
+.waiter-table-status {
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+#waiter-table-details {
+  margin-top: 20px;
+}
+
+#waiter-table-message {
+  margin: 0;
+}
+
+#waiter-table-message.error {
+  color: #c54318;
+}
+
 .waiter-order-card {
+  --order-accent: #52645d;
+  --order-border: #efddd0;
+  --order-surface: #fff;
   padding: 20px;
-  border: 1px solid #efddd0;
+  border: 1px solid var(--order-border);
+  border-inline-start: 4px solid var(--order-accent);
   border-radius: 20px;
-  background: #fff;
+  background: var(--order-surface);
 }
 
 .order-card-top,
@@ -2009,7 +2186,7 @@ p {
 }
 
 .table-label {
-  color: #e95e20;
+  color: var(--order-accent);
   font-size: 0.71rem;
   font-weight: 900;
   letter-spacing: 0.09em;
@@ -2047,7 +2224,7 @@ p {
 }
 
 .waiter-order-items b {
-  color: #e95e20;
+  color: var(--order-accent);
 }
 
 .waiter-order-items small {
@@ -2062,10 +2239,10 @@ p {
 .order-status-select {
   min-height: 37px;
   padding: 0 9px;
-  color: #19372f;
-  border: 1px solid #ead9cd;
+  color: var(--order-accent);
+  border: 1px solid var(--order-border);
   border-radius: 10px;
-  background: #fffaf5;
+  background: #fff;
   font: inherit;
   font-size: 0.78rem;
   font-weight: 800;
@@ -2115,15 +2292,17 @@ p {
     margin-bottom: 44px;
   }
 
-  .waiter-stats,
+  .waiter-main {
+    --waiter-stat-columns: 2;
+  }
+
   .waiter-orders {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
 @media (max-width: 580px) {
-  .login-card,
-  .waiter-welcome {
+  .login-card {
     padding: 24px;
   }
 
@@ -2136,13 +2315,15 @@ p {
     display: none;
   }
 
-  .waiter-welcome,
   .orders-heading {
     align-items: flex-start;
     flex-direction: column;
   }
 
-  .waiter-stats,
+  .waiter-main {
+    --waiter-stat-columns: 1;
+  }
+
   .waiter-orders {
     grid-template-columns: 1fr;
   }
@@ -2152,33 +2333,40 @@ p {
   transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
 }
 
-.waiter-order-card[data-status="iptal"] {
-  border-color: #efb8b0;
-  background: #fff3f1;
-  opacity: 0.72;
+.waiter-order-card[data-status="yeni"] {
+  --order-accent: #1753b5;
+  --order-border: #97b8f1;
+  --order-surface: #eaf2ff;
 }
 
-.waiter-order-card[data-status="iptal"] .table-label {
-  color: #bf3f31;
+.waiter-order-card[data-status="hazırlanıyor"] {
+  --order-accent: #a34508;
+  --order-border: #eeb168;
+  --order-surface: #fff0d9;
+}
+
+.waiter-order-card[data-status="hazır"] {
+  --order-accent: #11613a;
+  --order-border: #82c99f;
+  --order-surface: #e0f6e7;
 }
 
 .waiter-order-card[data-status="teslim edildi"] {
-  border-color: #9bd7bd;
-  background: #f0fbf5;
-}
-
-.waiter-order-card[data-status="teslim edildi"] .table-label {
-  color: #247355;
+  --order-accent: #0e6a65;
+  --order-border: #86c9c5;
+  --order-surface: #dff5f3;
 }
 
 .waiter-order-card[data-status="hesap istendi"] {
-  border-color: #f1c38d;
-  background: #fff8ed;
-  box-shadow: 0 10px 25px rgba(218, 133, 36, 0.1);
+  --order-accent: #6530a1;
+  --order-border: #c8a6e9;
+  --order-surface: #f3e7fd;
 }
 
-.waiter-order-card[data-status="hesap istendi"] .table-label {
-  color: #bd6b13;
+.waiter-order-card[data-status="iptal"] {
+  --order-accent: #a52838;
+  --order-border: #eda1a8;
+  --order-surface: #ffe8e9;
 }
 [hidden] {
   display: none !important;

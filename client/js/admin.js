@@ -61,7 +61,8 @@ const addStaffButton = document.getElementById("add-staff-button");
 const staffModal = document.getElementById("staff-modal");
 const closeStaffModal = document.getElementById("close-staff-modal");
 const staffForm = document.getElementById("staff-form");
-const staffFullName = document.getElementById("staff-full-name");
+const staffFirstName = document.getElementById("staff-first-name");
+const staffLastName = document.getElementById("staff-last-name");
 const staffEmail = document.getElementById("staff-email");
 const staffPhone = document.getElementById("staff-phone");
 const staffRole = document.getElementById("staff-role");
@@ -888,12 +889,37 @@ adminCampaignsList.addEventListener("click", async (event) => {
   }
 });
 
+let suggestedStaffEmail = "";
+
+function updateStaffEmailSuggestion() {
+  const emailPart = (value) => value
+    .toLocaleLowerCase("tr-TR")
+    .replace(/ı/g, "i")
+    .normalize("NFD")
+    .replace(/[^a-z0-9]/g, "");
+  const firstName = emailPart(staffFirstName.value);
+  const lastName = emailPart(staffLastName.value);
+
+  if (staffEmail.value && staffEmail.value !== suggestedStaffEmail) {
+    return;
+  }
+
+  suggestedStaffEmail = firstName && lastName
+    ? `${firstName}${lastName}@menumind.local`
+    : "";
+  staffEmail.value = suggestedStaffEmail;
+}
+
+staffFirstName.addEventListener("input", updateStaffEmailSuggestion);
+staffLastName.addEventListener("input", updateStaffEmailSuggestion);
+
 function openStaffModal() {
   staffForm.reset();
+  suggestedStaffEmail = "";
   staffRole.value = "waiter";
   staffModal.hidden = false;
   document.body.style.overflow = "hidden";
-  staffFullName.focus();
+  staffFirstName.focus();
 }
 
 function closeStaffModalWindow() {
@@ -913,7 +939,8 @@ staffForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const payload = {
-    fullName: staffFullName.value.trim(),
+    firstName: staffFirstName.value.trim(),
+    lastName: staffLastName.value.trim(),
     email: staffEmail.value.trim(),
     phone: staffPhone.value.trim(),
     role: staffRole.value,

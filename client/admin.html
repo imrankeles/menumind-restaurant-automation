@@ -45,9 +45,9 @@
 
       <section class="admin-metrics" aria-label="Restoran özeti">
         <article class="admin-metric">
-          <span>Toplam kayıtlı ciro</span>
+          <span>Toplam gerçekleşen ciro</span>
           <strong id="metric-revenue">—</strong>
-          <small>Demo ödemeleri</small>
+          <small>Teslim edilen ve ödenen siparişler</small>
         </article>
 
         <article class="admin-metric">
@@ -412,14 +412,21 @@
     <h2 id="staff-modal-title">Yeni personel hesabı</h2>
 
     <form id="staff-form" class="product-form">
-      <label>
-        Ad soyad
-        <input id="staff-full-name" type="text" maxlength="100" required autocomplete="name" />
-      </label>
+      <div class="product-form__row">
+        <label>
+          Ad
+          <input id="staff-first-name" type="text" maxlength="100" required autocomplete="given-name" />
+        </label>
+        <label>
+          Soyad
+          <input id="staff-last-name" type="text" maxlength="100" required autocomplete="family-name" />
+        </label>
+      </div>
 
       <label>
         E-posta adresi
-        <input id="staff-email" type="email" maxlength="120" required autocomplete="email" />
+        <input id="staff-email" type="email" maxlength="120" required autocomplete="off" placeholder="ayseyilmaz@menumind.local" />
+        <small>Ad ve soyaddan önerilir. Gerekirse düzenleyebilirsin.</small>
       </label>
 
       <div class="product-form__row">
@@ -491,6 +498,6 @@
 </div>
 
     <script src="/js/router.js"></script>
-    <script src="/js/admin.js?v=3"></script>
+    <script src="/js/admin.js?v=5"></script>
   </body>
 </html>
