@@ -146,28 +146,25 @@ function renderOrderCard(order) {
 }
 
 function renderTables() {
-  const openOrders = getOpenOrders();
   if (!allTables.some((table) => String(table.table_number) === selectedTableNumber)) {
     selectedTableNumber = null;
   }
 
   tableGrid.innerHTML = allTables.map((table) => {
     const tableNumber = String(table.table_number);
-    const orders = openOrders.filter((order) => String(order.table_number) === tableNumber);
-    const billRequested = orders.some((order) => order.status === "hesap istendi");
-    const tableState = orders.length ? "occupied" : table.reserved ? "reserved" : "empty";
-    let status = table.reserved ? "Rezerve" : "Boş";
-
-    if (orders.length) {
-      status = billRequested ? "Hesap istendi" : `${orders.length} açık sipariş`;
-    }
+    const billRequested = allOrders.some(
+      (order) => String(order.table_number) === tableNumber && order.status === "hesap istendi"
+    );
+    const tableState = table.status === "dolu" ? "occupied" : table.status === "rezerve" ? "reserved" : "empty";
+    const statusLabel = {dolu: "Dolu", rezerve: "Rezerve", bos: "Boş"}[table.status];
+    const detail = billRequested ? "Hesap istendi" : `${table.active_orders} aktif sipariş`;
 
     return `
       <button class="waiter-table-button" type="button"
         data-table-number="${escapeHtml(tableNumber)}" data-table-state="${tableState}"
         aria-pressed="${tableNumber === selectedTableNumber}" aria-controls="waiter-table-details">
         <span class="waiter-table-top">Masa ${escapeHtml(tableNumber)}</span>
-        <span class="waiter-table-status">${status}</span>
+        <span class="waiter-table-status">${statusLabel} · ${escapeHtml(detail)}</span>
       </button>
     `;
   }).join("") || "<p>Henüz masa eklenmemiş.</p>";

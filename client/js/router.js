@@ -101,10 +101,14 @@
   }
 
   async function logout() {
+    if (!window.confirm("Çıkış yapmak istediğinizden emin misiniz?")) {
+      return;
+    }
+
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } finally {
-      go(routes.login, { replace: true });
+      go(`${routes.login}?cikis=1`, { replace: true });
     }
   }
 

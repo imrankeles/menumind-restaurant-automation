@@ -141,7 +141,11 @@ function escapeHtml(text) {
 }
 
 function formatPrice(price) {
-  return `${Number(price).toFixed(0)} TL`;
+  const amount = Number(price);
+  return `${amount.toLocaleString("tr-TR", {
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    maximumFractionDigits: 2,
+  })} TL`;
 }
 
 function saveCart() {
@@ -194,6 +198,7 @@ function createProductCards(products) {
   return products
     .map((item) => {
       const image = productImages[item.name] || productImages.default;
+      const isDiscounted = Number(item.original_price) > Number(item.price);
       const isDrink = item.category === "İçecek";
       const imageHtml = `
         <img
@@ -230,7 +235,13 @@ function createProductCards(products) {
           </p>
 
           <div class="menu-card-footer">
-            <strong>${formatPrice(item.price)}</strong>
+            <div class="menu-card-price">
+              ${isDiscounted ? `
+                <del aria-label="Normal fiyat ${formatPrice(item.original_price)}">${formatPrice(item.original_price)}</del>
+                <small>%${escapeHtml(Number(item.discount_percent))} indirim</small>
+              ` : ""}
+              <strong>${formatPrice(item.price)}</strong>
+            </div>
 
             <button
               class="add-to-cart-button"
@@ -346,6 +357,10 @@ async function loadMenu(cuisineName = "") {
     }
 
     renderMenu(products);
+    updateCartPrices(products.map((product) => ({
+      productId: product.id,
+      unitPrice: product.price,
+    })));
   } catch (error) {
     menuList.innerHTML = `
       <p class="menu-empty">
@@ -419,6 +434,24 @@ async function loadCuisines() {
   }
 }
 
+function updateCartPrices(prices) {
+  const pricesById = new Map(prices.map(({ productId, unitPrice }) => [Number(productId), Number(unitPrice)]));
+  let changed = false;
+
+  for (const item of cart) {
+    const price = pricesById.get(Number(item.productId));
+    if (Number.isFinite(price) && Number(item.price) !== price) {
+      item.price = price;
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    saveCart();
+    renderCart();
+  }
+}
+
 function renderCart() {
   const itemCount = cart.reduce((total, item) => total + item.quantity, 0);
 
@@ -466,12 +499,12 @@ function renderCart() {
     )
     .join("");
 
-  const total = cart.reduce(
-    (sum, item) => sum + Number(item.price) * item.quantity,
+  const totalCents = cart.reduce(
+    (sum, item) => sum + Math.round(Number(item.price) * 100) * item.quantity,
     0
   );
 
-  cartTotal.textContent = formatPrice(total);
+  cartTotal.textContent = formatPrice(totalCents / 100);
 }
 
 function addToCart(productId) {
@@ -487,6 +520,7 @@ function addToCart(productId) {
 
   if (existingItem) {
     existingItem.quantity += 1;
+    existingItem.price = Number(product.price);
   } else {
     cart.push({
       productId: Number(product.id),
@@ -615,11 +649,19 @@ async function submitOrder() {
         items: cart.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
+          expectedUnitPrice: item.price,
         })),
       }),
     });
 
     const data = await response.json();
+
+    if (response.status === 409 && Array.isArray(data.changedPrices)) {
+      updateCartPrices(data.changedPrices);
+      await loadMenu(activeCuisineLabel.textContent);
+      showCartMessage(data.message, true);
+      return;
+    }
 
     if (!response.ok) {
       throw new Error(data.message || "Sipariş oluşturulamadı.");

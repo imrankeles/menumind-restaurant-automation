@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Yönetici Paneli | MenuMind</title>
-    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/style.css?v=admin-11" />
   </head>
 
   <body class="admin-page">
@@ -45,9 +45,21 @@
 
       <section class="admin-metrics" aria-label="Restoran özeti">
         <article class="admin-metric">
-          <span>Toplam gerçekleşen ciro</span>
+          <span>Toplam ciro</span>
           <strong id="metric-revenue">—</strong>
-          <small>Teslim edilen ve ödenen siparişler</small>
+          <small>Tahsil edilen + ödeme bekleyen</small>
+        </article>
+
+        <article class="admin-metric admin-metric--collected">
+          <span>Tahsil edilen</span>
+          <strong id="metric-collected-revenue">—</strong>
+          <small>Ödemesi tamamlanan tutar</small>
+        </article>
+
+        <article class="admin-metric admin-metric--pending">
+          <span>Ödeme bekleyen</span>
+          <strong id="metric-pending-revenue">—</strong>
+          <small>Teslim edilmiş, henüz ödenmemiş</small>
         </article>
 
         <article class="admin-metric">
@@ -69,72 +81,13 @@
         </article>
       </section>
 
-      <section class="admin-grid">
-        <article class="admin-panel admin-panel--orders">
-          <div class="admin-panel__heading">
-            <div>
-              <p class="admin-eyebrow">CANLI DURUM</p>
-              <h2>Sipariş özeti</h2>
-            </div>
-          </div>
-
-          <div id="order-status-summary" class="order-status-summary">
-            Yükleniyor...
-          </div>
-        </article>
-
-        <article class="admin-panel">
-          <div class="admin-panel__heading">
-            <div>
-              <p class="admin-eyebrow">MASA TAKİBİ</p>
-              <h2>Masalar</h2>
-              <button id="add-table-button" class="admin-add-table" type="button">
-  + Masa ekle
-</button>
-            </div>
-            <span id="table-total-label" class="admin-panel__badge">— masa</span>
-          </div>
-
-          <div id="admin-table-list" class="admin-table-list">
-            Yükleniyor...
-          </div>
-        </article>
-      </section>
-
-      <section class="admin-panel admin-recent-panel">
-        <div class="admin-panel__heading">
-          <div>
-            <p class="admin-eyebrow">SON HAREKETLER</p>
-            <h2>Son siparişler</h2>
-          </div>
-        </div>
-
-        <div class="admin-table-scroll">
-          <table class="admin-orders-table">
-            <thead>
-              <tr>
-                <th>Sipariş</th>
-                <th>Masa</th>
-                <th>Durum</th>
-                <th>Tutar</th>
-                <th>Tarih</th>
-              </tr>
-            </thead>
-            <tbody id="recent-orders-list">
-              <tr>
-                <td colspan="5">Yükleniyor...</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-      <section class="admin-panel admin-reports-panel">
+      <section class="admin-panel admin-panel--accent admin-reports-panel">
   <div class="admin-panel__heading">
     <div>
       <p class="admin-eyebrow">SATIŞ RAPORLARI</p>
       <h2>Finansal özet</h2>
       <p class="admin-panel__description">
-        Demo ödeme kayıtları ve tamamlanan siparişlere göre oluşturulur.
+        Tahsilatlar başarılı demo ödemelerinden, iptaller sipariş kayıtlarından hesaplanır.
       </p>
     </div>
   </div>
@@ -161,7 +114,7 @@
 
   <div class="report-grid">
     <article class="report-box">
-      <h3>Günlük satışlar</h3>
+      <h3>Günlük tahsilat</h3>
       <div id="daily-sales-chart" class="daily-sales-chart">
         Yükleniyor...
       </div>
@@ -175,7 +128,7 @@
     </article>
   </div>
 </section>
-<section class="admin-panel admin-campaigns-panel">
+<section class="admin-panel admin-panel--accent admin-campaigns-panel">
   <div class="admin-panel__heading">
     <div>
       <p class="admin-eyebrow">KAMPANYA YÖNETİMİ</p>
@@ -195,7 +148,7 @@
   </div>
 </section>
 
-<section class="admin-panel admin-staff-panel">
+<section class="admin-panel admin-panel--accent admin-staff-panel">
   <div class="admin-panel__heading">
     <div>
       <p class="admin-eyebrow">PERSONEL YÖNETİMİ</p>
@@ -215,7 +168,39 @@
   </div>
 </section>
 
-      <section class="admin-panel admin-products-panel">
+      <div class="admin-operations">
+        <section class="admin-panel admin-panel--accent admin-order-summary-panel" aria-labelledby="admin-order-summary-title">
+          <div class="admin-panel__heading">
+            <div>
+              <p class="admin-eyebrow">CANLI DURUM</p>
+              <h2 id="admin-order-summary-title">Sipariş özeti</h2>
+            </div>
+          </div>
+
+          <div id="order-status-summary" class="order-status-summary">
+            Yükleniyor...
+          </div>
+        </section>
+
+        <section class="admin-panel admin-panel--accent admin-tables-panel" aria-labelledby="admin-tables-title">
+          <div class="admin-panel__heading">
+            <div>
+              <p class="admin-eyebrow">MASA TAKİBİ</p>
+              <h2 id="admin-tables-title">Masalar</h2>
+              <button id="add-table-button" class="admin-add-table" type="button">
+                + Masa ekle
+              </button>
+            </div>
+            <span id="table-total-label" class="admin-panel__badge">— masa</span>
+          </div>
+
+          <div id="admin-table-list" class="admin-table-list">
+            Yükleniyor...
+          </div>
+        </section>
+      </div>
+
+      <section class="admin-panel admin-panel--accent admin-products-panel">
         <div class="admin-panel__heading">
           <div>
             <p class="admin-eyebrow">MENÜ YÖNETİMİ</p>
@@ -497,7 +482,7 @@
   </section>
 </div>
 
-    <script src="/js/router.js"></script>
-    <script src="/js/admin.js?v=5"></script>
+    <script src="/js/router.js?v=3"></script>
+    <script src="/js/admin.js?v=8"></script>
   </body>
 </html>

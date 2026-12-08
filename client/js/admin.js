@@ -11,7 +11,6 @@ const metricPreparingOrders = document.getElementById(
 const orderStatusSummary = document.getElementById("order-status-summary");
 const adminTableList = document.getElementById("admin-table-list");
 const tableTotalLabel = document.getElementById("table-total-label");
-const recentOrdersList = document.getElementById("recent-orders-list");
 const adminProductsList = document.getElementById("admin-products-list");
 const adminStaffList = document.getElementById("admin-staff-list");
 
@@ -56,6 +55,13 @@ const campaignDescription = document.getElementById("campaign-description");
 const campaignDiscount = document.getElementById("campaign-discount");
 const campaignStartDate = document.getElementById("campaign-start-date");
 const campaignEndDate = document.getElementById("campaign-end-date");
+const campaignScope = document.getElementById("campaign-applies-to");
+const campaignCuisineField = document.getElementById("campaign-cuisine-field");
+const campaignCategoryField = document.getElementById("campaign-category-field");
+const campaignProductsField = document.getElementById("campaign-products-field");
+const campaignCuisine = document.getElementById("campaign-cuisine");
+const campaignCategory = document.getElementById("campaign-category");
+const campaignProducts = document.getElementById("campaign-products");
 const saveCampaignButton = document.getElementById("save-campaign-button");
 const addStaffButton = document.getElementById("add-staff-button");
 const staffModal = document.getElementById("staff-modal");
@@ -126,6 +132,10 @@ function renderDashboard(data) {
   const tables = data.tableSummary || {};
 
   metricRevenue.textContent = formatPrice(data.totalRevenue);
+  document.getElementById("metric-collected-revenue").textContent = data.collectedRevenue == null
+    ? "—" : formatPrice(data.collectedRevenue);
+  document.getElementById("metric-pending-revenue").textContent = data.pendingRevenue == null
+    ? "—" : formatPrice(data.pendingRevenue);
   metricActiveOrders.textContent = summary.active_orders || 0;
   metricEmptyTables.textContent = tables.bos || 0;
   metricPreparingOrders.textContent = summary.preparing_orders || 0;
@@ -147,39 +157,6 @@ function renderDashboard(data) {
       `
     )
     .join("");
-
-  const recentOrders = data.recentOrders || [];
-
-  recentOrdersList.innerHTML = recentOrders.length
-    ? recentOrders
-        .map(
-          (order) => `
-            <tr>
-              <td><strong>#${order.id}</strong></td>
-              <td>Masa ${order.table_number}</td>
-              <td>
-                <span class="admin-status admin-status--${String(
-                  order.status
-                ).replaceAll(" ", "-")}">
-                  ${statusLabels[order.status] || order.status}
-                </span>
-              </td>
-              <td>${formatPrice(order.total_amount)}</td>
-              <td>${new Date(order.created_at).toLocaleString("tr-TR", {
-                day: "2-digit",
-                month: "2-digit",
-                hour: "2-digit",
-                minute: "2-digit",
-              })}</td>
-            </tr>
-          `
-        )
-        .join("")
-    : `
-      <tr>
-        <td colspan="5">Henüz sipariş kaydı bulunmuyor.</td>
-      </tr>
-    `;
 }
 
 function renderTables(tables) {
@@ -793,10 +770,40 @@ adminTableList.addEventListener("click", async (event) => {
     alert(error.message);
   }
 });
-function openCampaignModal() {
-  campaignForm.reset();
+function renderCampaignScope() {
+  campaignCuisineField.hidden = campaignScope.value !== "cuisine";
+  campaignCategoryField.hidden = campaignScope.value !== "category";
+  campaignProductsField.hidden = campaignScope.value !== "products";
+  campaignCuisine.required = !campaignCuisineField.hidden;
+  campaignCategory.required = !campaignCategoryField.hidden;
+}
 
-  const today = new Date().toISOString().slice(0, 10);
+async function openCampaignModal() {
+  campaignForm.reset();
+  renderCampaignScope();
+
+  try {
+    const { cuisines, categories, products } = await getJson("/api/admin/campaign-form-data");
+    const options = (entries) => entries
+      .map(({ id, name }) => `<option value="${id}">${escapeHtml(name)}</option>`)
+      .join("");
+
+    campaignCuisine.innerHTML = `<option value="">Mutfak seç</option>${options(cuisines)}`;
+    campaignCategory.innerHTML = `<option value="">Kategori seç</option>${options(categories)}`;
+    campaignProducts.innerHTML = products.map(({ id, name }) => `
+      <label><input type="checkbox" value="${id}"> ${escapeHtml(name)}</label>
+    `).join("");
+  } catch (error) {
+    alert(error.message);
+    return;
+  }
+
+  const now = new Date();
+  const today = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0"),
+  ].join("-");
 
   campaignStartDate.value = today;
   campaignEndDate.value = today;
@@ -812,6 +819,7 @@ function closeCampaignModalWindow() {
 }
 
 addCampaignButton.addEventListener("click", openCampaignModal);
+campaignScope.addEventListener("change", renderCampaignScope);
 
 closeCampaignModal.addEventListener("click", closeCampaignModalWindow);
 
@@ -833,7 +841,16 @@ campaignForm.addEventListener("submit", async (event) => {
     discountPercent: Number(campaignDiscount.value),
     startDate: campaignStartDate.value,
     endDate: campaignEndDate.value,
+    appliesTo: campaignScope.value,
+    cuisineId: campaignCuisine.value,
+    categoryId: campaignCategory.value,
+    productIds: Array.from(campaignProducts.querySelectorAll("input:checked"), (input) => Number(input.value)),
   };
+
+  if (payload.appliesTo === "products" && !payload.productIds.length) {
+    alert("En az bir ürün seç.");
+    return;
+  }
 
   saveCampaignButton.disabled = true;
   saveCampaignButton.textContent = "Kaydediliyor...";

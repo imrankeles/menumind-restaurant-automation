@@ -87,21 +87,30 @@ async function syncTableStatus(tableId, databaseClient = pool) {
   return result.rows[0] || null;
 }
 
-async function syncAllTableStatuses(databaseClient = pool) {
-  await databaseClient.query(`
-    UPDATE restaurant_tables AS restaurant_table
-    SET status = CASE
-      WHEN restaurant_table.status = 'rezerve' THEN 'rezerve'
-      WHEN EXISTS (
-        SELECT 1
-        FROM orders
-        WHERE orders.restaurant_table_id = restaurant_table.id
-          AND orders.status NOT IN ('iptal', 'odendi')
-      ) THEN 'dolu'
+const tableStatesCte = `
+  WITH table_counts AS (
+    SELECT
+      restaurant_tables.id,
+      restaurant_tables.table_number,
+      restaurant_tables.capacity,
+      restaurant_tables.qr_token,
+      restaurant_tables.status = 'rezerve' AS reserved,
+      COUNT(orders.id) FILTER (
+        WHERE orders.status NOT IN ('iptal', 'odendi')
+      )::integer AS active_orders
+    FROM restaurant_tables
+    LEFT JOIN orders ON orders.restaurant_table_id = restaurant_tables.id
+    GROUP BY restaurant_tables.id
+  ),
+  table_states AS (
+    SELECT table_counts.*, CASE
+      WHEN active_orders > 0 THEN 'dolu'
+      WHEN reserved THEN 'rezerve'
       ELSE 'bos'
-    END
-  `);
-}
+    END AS status
+    FROM table_counts
+  )
+`;
 
 // Uygulamanın okunabilir, merkezi sayfa rotaları.
 app.get(["/", "/ana-sayfa"], sendClientPage("index.html"));
@@ -128,6 +137,31 @@ app.get(
 
 app.use(express.static(path.join(__dirname, "../../client")));
 
+const campaignPriceJoin = `
+  LEFT JOIN LATERAL (
+    SELECT campaigns.id, campaigns.name, campaigns.discount_percent
+    FROM campaigns
+    WHERE campaigns.is_active = TRUE
+      AND CURRENT_DATE BETWEEN campaigns.start_date AND campaigns.end_date
+      AND (
+        COALESCE(campaigns.applies_to, 'all') = 'all'
+        OR (campaigns.applies_to = 'cuisine' AND campaigns.cuisine_id = products.cuisine_id)
+        OR (campaigns.applies_to = 'category' AND campaigns.category_id = products.category_id)
+        OR (campaigns.applies_to = 'products' AND EXISTS (
+          SELECT 1 FROM campaign_products
+          WHERE campaign_products.campaign_id = campaigns.id
+            AND campaign_products.product_id = products.id
+        ))
+      )
+    ORDER BY campaigns.discount_percent DESC, campaigns.end_date ASC, campaigns.id ASC
+    LIMIT 1
+  ) AS campaign ON TRUE
+`;
+
+const effectiveProductPrice = `
+  ROUND(products.price * (100 - COALESCE(campaign.discount_percent, 0)) / 100, 2)
+`;
+
 async function getMenuProducts(cuisine = "") {
   const values = [];
   let cuisineFilter = "";
@@ -144,7 +178,10 @@ async function getMenuProducts(cuisine = "") {
         products.name,
         categories.name AS category,
         cuisines.name AS cuisine,
-        products.price,
+        ${effectiveProductPrice} AS price,
+        products.price AS original_price,
+        campaign.name AS campaign_name,
+        campaign.discount_percent,
         products.description,
         COALESCE(
           json_agg(DISTINCT allergens.name)
@@ -158,12 +195,15 @@ async function getMenuProducts(cuisine = "") {
         ON product_allergens.product_id = products.id
       LEFT JOIN allergens
         ON allergens.id = product_allergens.allergen_id
+      ${campaignPriceJoin}
       WHERE products.is_available = TRUE
       ${cuisineFilter}
       GROUP BY
         products.id,
         categories.name,
-        cuisines.name
+        cuisines.name,
+        campaign.name,
+        campaign.discount_percent
       ORDER BY
         CASE categories.name
           WHEN 'Başlangıç' THEN 1
@@ -463,7 +503,8 @@ app.post("/api/orders", async (req, res) => {
     const table = tableResult.rows[0];
 
     const preparedItems = [];
-    let totalAmount = 0;
+    let totalCents = 0;
+    const changedPrices = [];
 
     for (const item of items) {
       const productId = Number(item.productId);
@@ -482,10 +523,11 @@ app.post("/api/orders", async (req, res) => {
 
       const productResult = await databaseClient.query(
         `
-          SELECT id, name, price
+          SELECT products.id, products.name, ${effectiveProductPrice} AS price
           FROM products
-          WHERE id = $1
-            AND is_available = TRUE
+          ${campaignPriceJoin}
+          WHERE products.id = $1
+            AND products.is_available = TRUE
         `,
         [productId]
       );
@@ -498,10 +540,15 @@ app.post("/api/orders", async (req, res) => {
 
       const product = productResult.rows[0];
       const unitPrice = Number(product.price);
+      const unitCents = Math.round(unitPrice * 100);
+      if (item.expectedUnitPrice != null &&
+          Math.round(Number(item.expectedUnitPrice) * 100) !== unitCents) {
+        changedPrices.push({ productId, unitPrice });
+      }
       const note =
         typeof item.note === "string" ? item.note.trim().slice(0, 300) : null;
 
-      totalAmount += unitPrice * quantity;
+      totalCents += unitCents * quantity;
 
       preparedItems.push({
         productId: product.id,
@@ -509,6 +556,14 @@ app.post("/api/orders", async (req, res) => {
         quantity,
         unitPrice,
         note: note || null,
+      });
+    }
+
+    if (changedPrices.length) {
+      await databaseClient.query("ROLLBACK");
+      return res.status(409).json({
+        message: "Sepetteki fiyatlar güncellendi. Yeni toplamı kontrol edip siparişi tekrar gönder.",
+        changedPrices,
       });
     }
 
@@ -522,7 +577,7 @@ app.post("/api/orders", async (req, res) => {
         VALUES ($1, 'yeni', $2)
         RETURNING id, status, total_amount, created_at
       `,
-      [table.id, totalAmount]
+      [table.id, totalCents / 100]
     );
 
     const order = orderResult.rows[0];
@@ -793,8 +848,9 @@ app.get(
       const [orders, tables] = await Promise.all([
         pool.query(ordersQuery),
         pool.query(`
-          SELECT table_number, status = 'rezerve' AS reserved
-          FROM restaurant_tables
+          ${tableStatesCte}
+          SELECT table_number, reserved, status, active_orders
+          FROM table_states
           ORDER BY table_number
         `),
       ]);
@@ -1127,7 +1183,7 @@ app.post("/api/tables/qr/:token/demo-payment", async (req, res) => {
 
 app.get("/api/admin/dashboard", requireRole("admin"), async (req, res) => {
   try {
-    const [orderSummaryResult, tableSummaryResult, revenueResult, recentOrdersResult] =
+    const [orderSummaryResult, tableSummaryResult, revenueResult] =
       await Promise.all([
         pool.query(`
           SELECT
@@ -1143,44 +1199,29 @@ app.get("/api/admin/dashboard", requireRole("admin"), async (req, res) => {
         `),
 
         pool.query(`
-          WITH table_states AS (
-            SELECT
-              restaurant_tables.id,
-              CASE
-                WHEN restaurant_tables.status = 'rezerve' THEN 'rezerve'
-                WHEN COUNT(orders.id) FILTER (
-                  WHERE orders.status NOT IN ('iptal', 'odendi')
-                ) > 0 THEN 'dolu'
-                ELSE 'bos'
-              END AS status
-            FROM restaurant_tables
-            LEFT JOIN orders
-              ON orders.restaurant_table_id = restaurant_tables.id
-            GROUP BY restaurant_tables.id, restaurant_tables.status
-          )
+          ${tableStatesCte}
           SELECT status, COUNT(*)::integer AS count
           FROM table_states
           GROUP BY status
         `),
 
         pool.query(`
-          SELECT COALESCE(SUM(total_amount), 0) AS total_revenue
-          FROM orders
-          WHERE status IN ('teslim edildi', 'hesap istendi', 'odendi')
-        `),
-
-        pool.query(`
-          SELECT
-            orders.id,
-            orders.status,
-            orders.total_amount,
-            orders.created_at,
-            restaurant_tables.table_number
-          FROM orders
-          JOIN restaurant_tables
-            ON restaurant_tables.id = orders.restaurant_table_id
-          ORDER BY orders.created_at DESC
-          LIMIT 8
+          WITH revenue AS (
+            SELECT
+              COALESCE((
+                SELECT SUM(amount)
+                FROM payments
+                WHERE payment_status = 'odendi'
+              ), 0) AS collected_revenue,
+              COALESCE((
+                SELECT SUM(total_amount)
+                FROM orders
+                WHERE status IN ('teslim edildi', 'hesap istendi')
+              ), 0) AS pending_revenue
+          )
+          SELECT collected_revenue, pending_revenue,
+            collected_revenue + pending_revenue AS total_revenue
+          FROM revenue
         `),
       ]);
 
@@ -1198,7 +1239,8 @@ app.get("/api/admin/dashboard", requireRole("admin"), async (req, res) => {
       orderSummary: orderSummaryResult.rows[0],
       tableSummary,
       totalRevenue: revenueResult.rows[0].total_revenue,
-      recentOrders: recentOrdersResult.rows,
+      collectedRevenue: revenueResult.rows[0].collected_revenue,
+      pendingRevenue: revenueResult.rows[0].pending_revenue,
     });
   } catch (error) {
     console.error("Yönetici özet hatası:", error);
@@ -1282,29 +1324,10 @@ app.patch(
 app.get("/api/admin/tables", requireRole("admin"), async (req, res) => {
   try {
     const result = await pool.query(`
-      SELECT
-        restaurant_tables.id,
-        restaurant_tables.table_number,
-        restaurant_tables.capacity,
-        CASE
-          WHEN restaurant_tables.status = 'rezerve' THEN 'rezerve'
-          WHEN COUNT(orders.id) FILTER (
-            WHERE orders.status NOT IN ('iptal', 'odendi')
-          ) > 0 THEN 'dolu'
-          ELSE 'bos'
-        END AS status,
-        COUNT(orders.id) FILTER (
-          WHERE orders.status NOT IN ('iptal', 'odendi')
-        )::integer AS active_orders
-      FROM restaurant_tables
-      LEFT JOIN orders
-        ON orders.restaurant_table_id = restaurant_tables.id
-      GROUP BY
-        restaurant_tables.id,
-        restaurant_tables.table_number,
-        restaurant_tables.capacity,
-        restaurant_tables.status
-      ORDER BY restaurant_tables.table_number
+      ${tableStatesCte}
+      SELECT id, table_number, capacity, status, active_orders
+      FROM table_states
+      ORDER BY table_number
     `);
 
     res.json({ tables: result.rows });
@@ -1623,34 +1646,11 @@ app.delete("/api/admin/products/:id", requireRole("admin"), async (req, res) => 
 
 app.get("/api/admin/table-management", requireRole("admin"), async (req, res) => {
   try {
-    await syncAllTableStatuses();
-
     const result = await pool.query(`
-      SELECT
-        restaurant_tables.id,
-        restaurant_tables.table_number,
-        restaurant_tables.capacity,
-        CASE
-          WHEN restaurant_tables.status = 'rezerve' THEN 'rezerve'
-          WHEN COUNT(orders.id) FILTER (
-            WHERE orders.status NOT IN ('iptal', 'odendi')
-          ) > 0 THEN 'dolu'
-          ELSE 'bos'
-        END AS status,
-        restaurant_tables.qr_token,
-        COUNT(orders.id) FILTER (
-          WHERE orders.status NOT IN ('iptal', 'odendi')
-        )::integer AS active_orders
-      FROM restaurant_tables
-      LEFT JOIN orders
-        ON orders.restaurant_table_id = restaurant_tables.id
-      GROUP BY
-        restaurant_tables.id,
-        restaurant_tables.table_number,
-        restaurant_tables.capacity,
-        restaurant_tables.status,
-        restaurant_tables.qr_token
-      ORDER BY restaurant_tables.table_number
+      ${tableStatesCte}
+      SELECT id, table_number, capacity, status, qr_token, active_orders
+      FROM table_states
+      ORDER BY table_number
     `);
 
     res.json({ tables: result.rows });
@@ -1892,13 +1892,13 @@ app.post("/api/admin/campaigns", requireRole("admin"), async (req, res) => {
     });
   }
 
-  if (appliesTo === "cuisine" && !Number.isInteger(cuisineId)) {
+  if (appliesTo === "cuisine" && (!Number.isInteger(cuisineId) || cuisineId < 1)) {
     return res.status(400).json({
       message: "Kampanya için bir mutfak seçmelisin.",
     });
   }
 
-  if (appliesTo === "category" && !Number.isInteger(categoryId)) {
+  if (appliesTo === "category" && (!Number.isInteger(categoryId) || categoryId < 1)) {
     return res.status(400).json({
       message: "Kampanya için bir kategori seçmelisin.",
     });

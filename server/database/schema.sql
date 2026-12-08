@@ -33,6 +33,11 @@ CREATE TABLE IF NOT EXISTS categories (
   name VARCHAR(80) NOT NULL UNIQUE
 );
 
+CREATE TABLE IF NOT EXISTS cuisines (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(80) NOT NULL UNIQUE
+);
+
 CREATE TABLE IF NOT EXISTS products (
   id SERIAL PRIMARY KEY,
   category_id INTEGER REFERENCES categories(id),
@@ -92,5 +97,15 @@ CREATE TABLE IF NOT EXISTS campaigns (
     CHECK (discount_percent > 0 AND discount_percent <= 100),
   start_date DATE NOT NULL,
   end_date DATE NOT NULL,
-  is_active BOOLEAN NOT NULL DEFAULT TRUE
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  applies_to VARCHAR(20) NOT NULL DEFAULT 'all'
+    CHECK (applies_to IN ('all', 'cuisine', 'category', 'products')),
+  cuisine_id INTEGER REFERENCES cuisines(id),
+  category_id INTEGER REFERENCES categories(id)
+);
+
+CREATE TABLE IF NOT EXISTS campaign_products (
+  campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  PRIMARY KEY (campaign_id, product_id)
 );

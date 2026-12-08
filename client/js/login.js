@@ -11,11 +11,38 @@ async function redirectIfLoggedIn() {
   await MenuMindRouter.redirectIfAuthenticated();
 }
 
+const credentialFields = [loginForm.elements.email, loginForm.elements.password];
+
+function clearCredentials() {
+  loginForm.reset();
+  for (const field of credentialFields) {
+    field.readOnly = document.activeElement !== field;
+  }
+}
+
+for (const field of credentialFields) {
+  field.addEventListener("focus", () => {
+    field.readOnly = false;
+  });
+}
+
+clearCredentials();
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) {
+    clearCredentials();
+  }
+});
+
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const email = loginForm.email.value.trim();
   const password = loginForm.password.value;
+
+  if (!email || !password) {
+    showMessage("E-posta adresini ve şifreni gir.");
+    return;
+  }
 
   loginButton.disabled = true;
   loginButton.textContent = "Giriş yapılıyor...";
