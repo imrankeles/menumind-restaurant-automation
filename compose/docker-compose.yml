@@ -1,0 +1,76 @@
+name: menumind
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+      TZ: Europe/Istanbul
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    shm_size: 256mb
+    stop_grace_period: 1m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  menumind-app:
+    image: node:22-slim
+    init: true
+    working_dir: /app/server
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - path: ../server/.env
+        required: false
+    environment:
+      PORT: 3000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-app}
+      DB_USER: ${POSTGRES_USER:-app}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      TZ: Europe/Istanbul
+    command:
+      - sh
+      - -c
+      - |
+        export SESSION_SECRET="$${SESSION_SECRET:-dev-only-secret}"
+        export DEMO_WAITER_PASSWORD="$${DEMO_WAITER_PASSWORD:-garson123}"
+        export DEMO_ADMIN_PASSWORD="$${DEMO_ADMIN_PASSWORD:-yonetici123}"
+        # paketler yalnizca lock dosyasi degisince kurulur
+        for d in /app /app/server; do
+          cmp -s $$d/package-lock.json $$d/node_modules/.installed-lock || { npm ci --prefix $$d && cp $$d/package-lock.json $$d/node_modules/.installed-lock; } || exit 1
+        done
+        npm run db:init || echo "db:init atlandi (tablolar zaten var olabilir)"
+        npm run db:seed-users && exec npm run dev -- -L
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    volumes:
+      - ..:/app
+      - root_node_modules:/app/node_modules
+      - server_node_modules:/app/server/node_modules
+
+volumes:
+  postgres_data:
+  root_node_modules:
+  server_node_modules:
+
+networks:
+  default:
+    name: menumind-network
