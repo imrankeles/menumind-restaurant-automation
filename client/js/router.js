@@ -102,20 +102,35 @@
 
   async function logout() {
     if (!window.confirm("Çıkış yapmak istediğinizden emin misiniz?")) {
-      return;
+      return false;
     }
 
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
-    } finally {
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      if (!response.ok) {
+        throw new Error("Çıkış yapılamadı.");
+      }
       go(`${routes.login}?cikis=1`, { replace: true });
+      return true;
+    } catch {
+      window.alert("Çıkış yapılamadı. Lütfen bağlantını kontrol edip tekrar dene.");
+      return false;
     }
   }
+
+  // Tarayıcı geri düğmesi önbellekteki eski personel ekranını gösterirse
+  // sayfayı yeniden açıp sunucudaki oturum kontrolünü çalıştır.
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted && [routes.waiter, routes.admin].includes(window.location.pathname)) {
+      window.location.reload();
+    }
+  });
 
   window.MenuMindRouter = {
     routes,
     go,
     dashboardFor,
+    getCurrentUser,
     redirectAfterLogin,
     redirectIfAuthenticated,
     requireRole,

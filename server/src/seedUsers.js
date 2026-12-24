@@ -117,11 +117,14 @@ async function seedUsers() {
     console.log("Demo kullanıcıları başarıyla oluşturuldu.");
   } catch (error) {
     await client.query("ROLLBACK");
-    console.error("Kullanıcılar oluşturulamadı:", error.message);
+    throw error;
   } finally {
     client.release();
     await pool.end();
   }
 }
 
-seedUsers();
+seedUsers().catch((error) => {
+  console.error("Kullanıcılar oluşturulamadı:", error.message);
+  process.exitCode = 1;
+});

@@ -5,9 +5,8 @@ CREATE TABLE IF NOT EXISTS roles (
 
 INSERT INTO roles (name)
 VALUES
-  ('musteri'),
-  ('garson'),
-  ('yonetici')
+  ('waiter'),
+  ('admin')
 ON CONFLICT (name) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS users (
@@ -24,6 +23,7 @@ CREATE TABLE IF NOT EXISTS restaurant_tables (
   id SERIAL PRIMARY KEY,
   table_number INTEGER NOT NULL UNIQUE,
   capacity INTEGER NOT NULL CHECK (capacity > 0),
+  qr_token UUID NOT NULL UNIQUE DEFAULT gen_random_uuid(),
   status VARCHAR(20) NOT NULL DEFAULT 'bos'
     CHECK (status IN ('bos', 'dolu', 'rezerve'))
 );
@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS cuisines (
 CREATE TABLE IF NOT EXISTS products (
   id SERIAL PRIMARY KEY,
   category_id INTEGER REFERENCES categories(id),
+  cuisine_id INTEGER REFERENCES cuisines(id),
   name VARCHAR(120) NOT NULL,
   description TEXT,
   price NUMERIC(10, 2) NOT NULL CHECK (price >= 0),
@@ -64,9 +65,12 @@ CREATE TABLE IF NOT EXISTS orders (
   customer_id INTEGER REFERENCES users(id),
   waiter_id INTEGER REFERENCES users(id),
   restaurant_table_id INTEGER NOT NULL REFERENCES restaurant_tables(id),
-  status VARCHAR(30) NOT NULL DEFAULT 'acik'
-    CHECK (status IN ('acik', 'hazirlaniyor', 'tamamlandi', 'odendi', 'iptal')),
+  status VARCHAR(30) NOT NULL DEFAULT 'yeni'
+    CHECK (status IN ('yeni', 'hazırlanıyor', 'hazır', 'teslim edildi', 'hesap istendi', 'odendi', 'iptal')),
   total_amount NUMERIC(10, 2) NOT NULL DEFAULT 0,
+  payment_status VARCHAR(20) NOT NULL DEFAULT 'bekliyor'
+    CHECK (payment_status IN ('bekliyor', 'odendi')),
+  payment_method VARCHAR(30),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   closed_at TIMESTAMP
 );
@@ -88,6 +92,27 @@ CREATE TABLE IF NOT EXISTS reviews (
   comment TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS payments (
+  id SERIAL PRIMARY KEY,
+  order_id INTEGER NOT NULL UNIQUE REFERENCES orders(id),
+  amount NUMERIC(10, 2) NOT NULL CHECK (amount >= 0),
+  payment_method VARCHAR(30) NOT NULL,
+  payment_status VARCHAR(20) NOT NULL,
+  card_last4 VARCHAR(4) CHECK (card_last4 ~ '^[0-9]{4}$'),
+  payment_reference VARCHAR(100) NOT NULL UNIQUE,
+  paid_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS user_sessions (
+  sid VARCHAR PRIMARY KEY,
+  sess JSON NOT NULL,
+  expire TIMESTAMP(6) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS user_sessions_expire_idx ON user_sessions (expire);
+CREATE INDEX IF NOT EXISTS orders_table_status_idx ON orders (restaurant_table_id, status);
+CREATE INDEX IF NOT EXISTS order_items_order_idx ON order_items (order_id);
 
 CREATE TABLE IF NOT EXISTS campaigns (
   id SERIAL PRIMARY KEY,

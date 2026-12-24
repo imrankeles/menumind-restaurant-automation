@@ -275,6 +275,7 @@ async function checkSession() {
   }
 
   renderSessionInfo(user);
+  document.querySelector("#waiter-admin-link").hidden = user.role !== "admin";
   await loadOrders();
 }
 

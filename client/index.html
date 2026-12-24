@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MenuMind | Akıllı Restoran Menüsü</title>
-    <link rel="stylesheet" href="css/style.css?v=menu-9" />
+    <link rel="stylesheet" href="css/style.css?v=menu-10" />
   </head>
   <button id="payment-access" class="payment-access" type="button" hidden>
   <span>₺</span>
@@ -84,7 +84,6 @@
         <input
           id="demo-card-holder"
           type="text"
-          placeholder="MENUMIND DEMO"
           autocomplete="off"
           required
         />
@@ -96,7 +95,6 @@
           id="demo-card-number"
           type="text"
           inputmode="numeric"
-          placeholder="4242 4242 4242 4242"
           maxlength="19"
           autocomplete="off"
           required
@@ -109,7 +107,6 @@
           <input
             id="demo-card-expiry"
             type="text"
-            placeholder="12/30"
             maxlength="5"
             autocomplete="off"
             required
@@ -122,7 +119,6 @@
             id="demo-card-cvv"
             type="password"
             inputmode="numeric"
-            placeholder="123"
             maxlength="4"
             autocomplete="off"
             required
@@ -160,7 +156,8 @@
         <span id="cart-count">0 ürün</span>
       </button>
 
-      <a class="login-button" href="/giris">Giriş Yap</a>
+      <a id="staff-panel-link" class="login-button" href="/giris">Giriş Yap</a>
+      <button id="customer-staff-logout" class="login-button" type="button" hidden>Çıkış yap</button>
     </div>
   </div>
 </header>
@@ -394,7 +391,7 @@
 </footer>
    
 
-    <script src="js/router.js"></script>
-    <script src="js/app.js?v=7"></script>
+    <script src="js/router.js?v=4"></script>
+    <script src="js/app.js?v=8"></script>
   </body>
 </html>

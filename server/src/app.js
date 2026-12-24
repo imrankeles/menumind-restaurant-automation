@@ -30,9 +30,9 @@ app.use(
   })
 );
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+const openai = process.env.OPENAI_API_KEY?.trim()
+  ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+  : null;
 
 app.use(cors());
 app.use(express.json());
@@ -390,6 +390,12 @@ app.get("/api/menu", async (req, res) => {
 });
 
 app.post("/api/chat", async (req, res) => {
+  if (!openai) {
+    return res.status(503).json({
+      message: "Menü asistanı şu anda kullanılamıyor.",
+    });
+  }
+
   const message = req.body.message?.trim();
 
   if (!message) {
@@ -1061,15 +1067,27 @@ app.post("/api/tables/qr/:token/demo-payment", async (req, res) => {
   const cardNumber = String(req.body.cardNumber || "").replace(/\s/g, "");
   const expiry = String(req.body.expiry || "").trim();
   const cvv = String(req.body.cvv || "").trim();
+  const demoCard = {
+    holder: process.env.DEMO_CARD_HOLDER,
+    number: process.env.DEMO_CARD_NUMBER,
+    expiry: process.env.DEMO_CARD_EXPIRY,
+    cvv: process.env.DEMO_CARD_CVV,
+  };
+
+  if (Object.values(demoCard).some((value) => !value)) {
+    return res.status(503).json({
+      message: "Demo ödeme bilgileri sunucuda ayarlanmamış.",
+    });
+  }
 
   if (
-    cardHolder.length < 3 ||
-    !/^\d{16}$/.test(cardNumber) ||
-    !/^\d{2}\/\d{2}$/.test(expiry) ||
-    !/^\d{3,4}$/.test(cvv)
+    cardHolder.toLocaleUpperCase("tr-TR") !== demoCard.holder.toLocaleUpperCase("tr-TR") ||
+    cardNumber !== demoCard.number.replace(/\s/g, "") ||
+    expiry !== demoCard.expiry ||
+    cvv !== demoCard.cvv
   ) {
     return res.status(400).json({
-      message: "Demo kart bilgilerini kontrol et."
+      message: "Demo kart bilgileri eşleşmiyor. VS Code'daki server/.env dosyasındaki demo değerleri kullan."
     });
   }
 
@@ -1151,14 +1169,7 @@ app.post("/api/tables/qr/:token/demo-payment", async (req, res) => {
       [orderIds]
     );
 
-    await client.query(
-      `
-        UPDATE restaurant_tables
-        SET status = 'bos'
-        WHERE id = $1
-      `,
-      [table.id]
-    );
+    await syncTableStatus(table.id, client);
 
     await client.query("COMMIT");
 
@@ -2066,9 +2077,9 @@ app.post("/api/admin/staff", requireRole("admin"), async (req, res) => {
     });
   }
 
-  if (phone.length > 20) {
+  if (phone && !/^05\d{9}$/.test(phone)) {
     return res.status(400).json({
-      message: "Telefon numarası en fazla 20 karakter olabilir.",
+      message: "Telefon numarası 05 ile başlayan 11 haneli bir cep numarası olmalıdır.",
     });
   }
 

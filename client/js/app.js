@@ -31,6 +31,26 @@ const cartTotal = document.querySelector("#cart-total");
 const cartTableInfo = document.querySelector("#cart-table-info");
 const submitOrderButton = document.querySelector("#submit-order-button");
 const cartMessage = document.querySelector("#cart-message");
+const staffPanelLink = document.querySelector("#staff-panel-link");
+const customerStaffLogout = document.querySelector("#customer-staff-logout");
+
+async function syncStaffNavigation() {
+  try {
+    const user = await MenuMindRouter.getCurrentUser();
+    staffPanelLink.href = user ? MenuMindRouter.dashboardFor(user) : MenuMindRouter.routes.login;
+    staffPanelLink.textContent = user
+      ? `${user.role === "admin" ? "Yönetici" : "Garson"} paneline dön`
+      : "Giriş Yap";
+    customerStaffLogout.hidden = !user;
+  } catch {
+    // Bağlantı sorunu varsa giriş bağlantısını ve çıkış seçeneğini değiştirme.
+  }
+}
+
+customerStaffLogout.addEventListener("click", () => MenuMindRouter.logout());
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) syncStaffNavigation();
+});
 
 let latestMenuRequest = 0;
 let currentTableSession = null;
@@ -738,6 +758,7 @@ initializeTableSession();
 loadCuisines();
 loadMenu();
 syncCustomerAccess();
+syncStaffNavigation();
 // -------------------- DEMO ÖDEME --------------------
 
 (() => {

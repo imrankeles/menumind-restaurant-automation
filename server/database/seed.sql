@@ -78,7 +78,7 @@ ON CONFLICT DO NOTHING;
 INSERT INTO restaurant_tables (table_number, capacity, status)
 VALUES
   (1, 2, 'bos'),
-  (2, 2, 'dolu'),
+  (2, 2, 'bos'),
   (3, 4, 'bos'),
   (4, 4, 'rezerve'),
   (5, 6, 'bos'),

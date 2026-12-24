@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Yönetici Paneli | MenuMind</title>
-    <link rel="stylesheet" href="/css/style.css?v=admin-11" />
+    <link rel="stylesheet" href="/css/style.css?v=admin-12" />
   </head>
 
   <body class="admin-page">
@@ -20,6 +20,7 @@
           <strong id="admin-name">Yükleniyor...</strong>
         </div>
 
+        <a class="admin-customer-link" href="/garson">Garson Paneli</a>
         <a class="admin-customer-link" href="/">Müşteri Menüsü</a>
         <button id="admin-logout" class="admin-logout" type="button">
           Çıkış yap
@@ -417,7 +418,7 @@
       <div class="product-form__row">
         <label>
           Telefon numarası
-          <input id="staff-phone" type="tel" maxlength="20" autocomplete="tel" />
+          <input id="staff-phone" type="tel" inputmode="numeric" maxlength="11" pattern="05[0-9]{9}" title="05 ile başlayan 11 haneli cep telefonu numarası girin" placeholder="05XXXXXXXXX" autocomplete="tel" />
         </label>
 
         <label>
@@ -482,7 +483,7 @@
   </section>
 </div>
 
-    <script src="/js/router.js?v=3"></script>
-    <script src="/js/admin.js?v=8"></script>
+    <script src="/js/router.js?v=4"></script>
+    <script src="/js/admin.js?v=9"></script>
   </body>
 </html>

@@ -677,14 +677,14 @@ p {
 
 .cart-backdrop {
   position: fixed;
-  z-index: 30;
+  z-index: 70;
   inset: 0;
   background: rgba(17, 34, 28, 0.42);
 }
 
 .cart-panel {
   position: fixed;
-  z-index: 31;
+  z-index: 71;
   top: 0;
   right: 0;
   display: flex;
@@ -2333,7 +2333,12 @@ p {
   }
 
   .staff-menu-link {
-    display: none;
+    display: inline;
+  }
+
+  .staff-header,
+  .staff-header-actions {
+    flex-wrap: wrap;
   }
 
   .orders-heading {
@@ -2399,7 +2404,11 @@ p {
   bottom: 26px;
   z-index: 40;
   display: inline-flex;
+  box-sizing: border-box;
+  width: 216px;
+  height: 64px;
   align-items: center;
+  justify-content: center;
   gap: 10px;
   border: 0;
   border-radius: 999px;
@@ -2432,10 +2441,14 @@ p {
 .order-tracking-access {
   position: fixed;
   right: 26px;
-  bottom: 90px;
+  bottom: 102px;
   z-index: 40;
   display: inline-flex;
+  box-sizing: border-box;
+  width: 216px;
+  height: 64px;
   align-items: center;
+  justify-content: center;
   gap: 9px;
   border: 1px solid #d7e8df;
   border-radius: 999px;
@@ -2783,7 +2796,7 @@ p {
 
   .order-tracking-access {
     right: 16px;
-    bottom: 80px;
+    bottom: 92px;
   }
 
   .payment-modal__content {
@@ -4110,6 +4123,22 @@ p {
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.8;
+}
+
+@media (max-width: 800px) {
+  .site-header .header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .site-header .header-actions .login-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 0.85rem;
+  }
 }
 
 .site-header .cart-button > span:not(#cart-count) {

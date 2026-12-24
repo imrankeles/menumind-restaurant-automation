@@ -929,6 +929,9 @@ function updateStaffEmailSuggestion() {
 
 staffFirstName.addEventListener("input", updateStaffEmailSuggestion);
 staffLastName.addEventListener("input", updateStaffEmailSuggestion);
+staffPhone.addEventListener("input", () => {
+  staffPhone.value = staffPhone.value.replace(/\D/g, "").slice(0, 11);
+});
 
 function openStaffModal() {
   staffForm.reset();
