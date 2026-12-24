@@ -22,6 +22,8 @@ const productModalTitle = document.getElementById("product-modal-title");
 const productForm = document.getElementById("product-form");
 const productName = document.getElementById("product-name");
 const productDescription = document.getElementById("product-description");
+const productImage = document.getElementById("product-image");
+const productImagePreview = document.getElementById("product-image-preview");
 const productPrice = document.getElementById("product-price");
 const productCategory = document.getElementById("product-category");
 const productCuisine = document.getElementById("product-cuisine");
@@ -106,7 +108,7 @@ const statusLabels = {
 };
 
 async function getJson(url, options = {}) {
-  const response = await fetch(url, options);
+  const response = await MenuMindRouter.apiFetch(url, options);
   const data = await response.json();
 
   if (!response.ok) {
@@ -506,8 +508,41 @@ async function loadProductFormData() {
   return productFormData;
 }
 
+function showProductImagePreview(source) {
+  productImagePreview.hidden = !source;
+  if (source) productImagePreview.src = source;
+  else productImagePreview.removeAttribute("src");
+}
+
+function readProductImage(file) {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) {
+    return Promise.reject(new Error("En fazla 2 MB boyutunda JPG, PNG veya WebP görseli seç."));
+  }
+
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error("Fotoğraf okunamadı."));
+    reader.readAsDataURL(file);
+  });
+}
+
+productImage.addEventListener("change", async () => {
+  const file = productImage.files[0];
+  try {
+    const source = file ? await readProductImage(file) : editingProduct?.image_url;
+    if (productImage.files[0] === file) showProductImagePreview(source);
+  } catch (error) {
+    productImage.value = "";
+    showProductImagePreview(editingProduct?.image_url);
+    alert(error.message);
+  }
+});
+
 async function openProductModal(product = null) {
   editingProduct = product;
+  productImage.value = "";
+  showProductImagePreview(product?.image_url);
   productModal.hidden = false;
   document.body.style.overflow = "hidden";
 
@@ -575,6 +610,7 @@ function closeProductModalWindow() {
   productModal.hidden = true;
   document.body.style.overflow = "";
   productForm.reset();
+  showProductImagePreview(null);
   editingProduct = null;
 }
 
@@ -611,6 +647,8 @@ productForm.addEventListener("submit", async (event) => {
       : "/api/admin/products";
 
     const method = editingProduct ? "PUT" : "POST";
+    const file = productImage.files[0];
+    if (file) payload.image = await readProductImage(file);
 
     const data = await getJson(url, {
       method,

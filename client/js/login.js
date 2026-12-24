@@ -49,7 +49,7 @@ loginForm.addEventListener("submit", async (event) => {
   showMessage("", "");
 
   try {
-    const response = await fetch("/api/auth/login", {
+    const response = await MenuMindRouter.apiFetch("/api/auth/login", {
       method: "POST",
       headers: {
         "Content-Type": "application/json"

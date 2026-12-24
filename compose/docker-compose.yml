@@ -11,7 +11,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-app}
       TZ: Europe/Istanbul
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5433"
     volumes:
       - postgres_data:/var/lib/postgresql
     shm_size: 256mb
@@ -41,7 +41,7 @@ services:
     environment:
       PORT: 3000
       DB_HOST: postgres
-      DB_PORT: 5432
+      DB_PORT: ${POSTGRES_PORT:-5432}
       DB_NAME: ${POSTGRES_DB:-app}
       DB_USER: ${POSTGRES_USER:-app}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-app}

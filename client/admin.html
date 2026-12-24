@@ -347,6 +347,13 @@
         <textarea id="product-description" rows="3"></textarea>
       </label>
 
+      <label>
+        Ürün fotoğrafı (isteğe bağlı)
+        <input id="product-image" type="file" accept="image/jpeg,image/png,image/webp" />
+        <small>JPG, PNG veya WebP · En fazla 2 MB</small>
+        <img id="product-image-preview" alt="Ürün fotoğrafı önizlemesi" style="width: 100%; max-height: 180px; object-fit: contain; border-radius: 12px;" hidden />
+      </label>
+
       <div class="product-form__row">
         <label>
           Fiyat (TL)
@@ -483,7 +490,7 @@
   </section>
 </div>
 
-    <script src="/js/router.js?v=4"></script>
-    <script src="/js/admin.js?v=9"></script>
+    <script src="/js/router.js?v=5"></script>
+    <script src="/js/admin.js?v=11"></script>
   </body>
 </html>

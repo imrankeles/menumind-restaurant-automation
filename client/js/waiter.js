@@ -190,7 +190,7 @@ function renderSelectedTable() {
 
 async function loadOrders() {
   try {
-    const response = await fetch("/api/waiter/orders");
+    const response = await MenuMindRouter.apiFetch("/api/waiter/orders");
 
     if (response.status === 401 || response.status === 403) {
       MenuMindRouter.go(MenuMindRouter.routes.login, { replace: true });
@@ -229,7 +229,7 @@ async function updateOrderStatus(select, messageTarget) {
   }
 
   try {
-    const response = await fetch(`/api/waiter/orders/${orderId}/status`, {
+    const response = await MenuMindRouter.apiFetch(`/api/waiter/orders/${orderId}/status`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json"

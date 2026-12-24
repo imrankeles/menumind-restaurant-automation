@@ -1,0 +1,403 @@
+[
+  {
+    "category": "Sushi",
+    "cuisine": "Asya Mutfağı",
+    "name": "Tempura Roll",
+    "description": "Kızartılmış karides, avokado ve salatalık ile hazırlanan sushi rulo.",
+    "price": 480,
+    "allergens": [
+      "Kabuklu deniz ürünü",
+      "Gluten",
+      "Yumurta"
+    ],
+    "tags": [
+      "pisimis",
+      "hafif"
+    ]
+  },
+  {
+    "category": "Sushi",
+    "cuisine": "Asya Mutfağı",
+    "name": "California Roll",
+    "description": "Surimi, avokado ve salatalık ile hazırlanan hafif sushi rulo.",
+    "price": 420,
+    "allergens": [
+      "Kabuklu deniz ürünü",
+      "Gluten",
+      "Yumurta",
+      "Balık"
+    ],
+    "tags": [
+      "pisimis",
+      "hafif"
+    ]
+  },
+  {
+    "category": "Ana Yemek",
+    "cuisine": "Asya Mutfağı",
+    "name": "Sebzeli Noodle",
+    "description": "Taze sebzeler ve soya sosu ile hazırlanan noodle.",
+    "price": 340,
+    "allergens": [
+      "Gluten",
+      "Soya"
+    ],
+    "tags": [
+      "vegan",
+      "doyurucu",
+      "pisimis"
+    ]
+  },
+  {
+    "category": "Başlangıç",
+    "cuisine": "Asya Mutfağı",
+    "name": "Miso Çorbası",
+    "description": "Miso ezmesi, tofu ve deniz yosunu ile hazırlanan geleneksel çorba.",
+    "price": 180,
+    "allergens": [
+      "Soya"
+    ],
+    "tags": [
+      "hafif",
+      "pisimis"
+    ]
+  },
+  {
+    "category": "İçecek",
+    "cuisine": "Asya Mutfağı",
+    "name": "Yeşil Çay",
+    "description": "Sushi çeşitleriyle uyumlu, şekersiz sıcak yeşil çay.",
+    "price": 85,
+    "allergens": [],
+    "tags": [
+      "hafif",
+      "vegan"
+    ]
+  },
+  {
+    "category": "Sushi",
+    "cuisine": "Asya Mutfağı",
+    "name": "Somon Nigiri",
+    "description": "Taze somon dilimleri ve hafif sirkeli pirinç ile hazırlanan klasik nigiri.",
+    "price": 520,
+    "allergens": [
+      "Balık"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Ana Yemek",
+    "cuisine": "Asya Mutfağı",
+    "name": "Tavuk Teriyaki",
+    "description": "Teriyaki soslu tavuk, yasemin pirinci ve mevsim sebzeleri ile servis edilir.",
+    "price": 490,
+    "allergens": [
+      "Gluten",
+      "Soya"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Ana Yemek",
+    "cuisine": "Asya Mutfağı",
+    "name": "Karidesli Pad Thai",
+    "description": "Pirinç eriştesi, karides, sebzeler ve özel Pad Thai sosuyla hazırlanır.",
+    "price": 540,
+    "allergens": [
+      "Kabuklu deniz ürünü",
+      "Yer fıstığı",
+      "Soya",
+      "Yumurta"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Başlangıç",
+    "cuisine": "Asya Mutfağı",
+    "name": "Sebzeli Gyoza",
+    "description": "Sebzeli iç harçla hazırlanan, tavada hafif kızartılmış altı adet Japon mantısı.",
+    "price": 300,
+    "allergens": [
+      "Gluten",
+      "Soya"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Tatlı",
+    "cuisine": "Asya Mutfağı",
+    "name": "Mochi Trio",
+    "description": "Çilek, mango ve matcha aromalı üç farklı yumuşak pirinç tatlısı.",
+    "price": 220,
+    "allergens": [],
+    "tags": []
+  },
+  {
+    "category": "Tatlı",
+    "cuisine": "Asya Mutfağı",
+    "name": "Matcha Cheesecake",
+    "description": "Matcha çayı aromalı, hafif kremalı cheesecake ve kırmızı meyve sosu.",
+    "price": 250,
+    "allergens": [
+      "Gluten",
+      "Süt ürünü",
+      "Yumurta"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Ana Yemek",
+    "cuisine": "Türk Mutfağı",
+    "name": "Adana Kebap",
+    "description": "Acılı kıyma kebabı, közlenmiş sebzeler ve lavaş ile servis edilir.",
+    "price": 560,
+    "allergens": [
+      "Gluten"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Ana Yemek",
+    "cuisine": "Türk Mutfağı",
+    "name": "Mantı",
+    "description": "Yoğurt ve tereyağlı sos eşliğinde sunulan geleneksel mantı.",
+    "price": 490,
+    "allergens": [
+      "Gluten",
+      "Süt ürünü"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Başlangıç",
+    "cuisine": "Türk Mutfağı",
+    "name": "İçli Köfte",
+    "description": "Baharatlı kıymalı iç harçla hazırlanan çıtır bulgur köftesi.",
+    "price": 260,
+    "allergens": [
+      "Gluten"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Başlangıç",
+    "cuisine": "Türk Mutfağı",
+    "name": "Mercimek Çorbası",
+    "description": "Kırmızı mercimek ve geleneksel baharatlarla hazırlanan sıcak çorba.",
+    "price": 190,
+    "allergens": [],
+    "tags": []
+  },
+  {
+    "category": "Ana Yemek",
+    "cuisine": "İtalyan Mutfağı",
+    "name": "Margherita Pizza",
+    "description": "Domates sosu, mozzarella ve taze fesleğenli ince hamur pizza.",
+    "price": 620,
+    "allergens": [
+      "Gluten",
+      "Süt ürünü"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Ana Yemek",
+    "cuisine": "İtalyan Mutfağı",
+    "name": "Pepperoni Pizza",
+    "description": "Mozzarella, domates sosu ve pepperoni ile hazırlanan pizza.",
+    "price": 680,
+    "allergens": [
+      "Gluten",
+      "Süt ürünü"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Ana Yemek",
+    "cuisine": "İtalyan Mutfağı",
+    "name": "Fettuccine Alfredo",
+    "description": "Kremalı parmesan sos ile hazırlanan taze fettuccine makarna.",
+    "price": 480,
+    "allergens": [
+      "Gluten",
+      "Süt ürünü"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Ana Yemek",
+    "cuisine": "İtalyan Mutfağı",
+    "name": "Lazanya",
+    "description": "Kat kat makarna, kıymalı sos ve beşamel ile hazırlanan fırın yemeği.",
+    "price": 520,
+    "allergens": [
+      "Gluten",
+      "Süt ürünü"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Başlangıç",
+    "cuisine": "Türk Mutfağı",
+    "name": "Haydari",
+    "description": "Süzme yoğurt, dereotu ve sarımsakla hazırlanan serinletici meze.",
+    "price": 180,
+    "allergens": [
+      "Süt ürünü"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Başlangıç",
+    "cuisine": "Türk Mutfağı",
+    "name": "Etli Yaprak Sarma",
+    "description": "Baharatlı pirinçli ve kıymalı iç harçla hazırlanan zeytinyağlı yaprak sarma.",
+    "price": 280,
+    "allergens": [],
+    "tags": []
+  },
+  {
+    "category": "Ana Yemek",
+    "cuisine": "Türk Mutfağı",
+    "name": "Tavuk Şiş",
+    "description": "Izgara tavuk şiş, bulgur pilavı, közlenmiş sebzeler ve lavaş ile servis edilir.",
+    "price": 520,
+    "allergens": [
+      "Gluten"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Tatlı",
+    "cuisine": "Türk Mutfağı",
+    "name": "Baklava",
+    "description": "İncecik yufka, Antep fıstığı ve şerbetle hazırlanan klasik baklava.",
+    "price": 280,
+    "allergens": [
+      "Gluten",
+      "Süt ürünü",
+      "Kabuklu yemişler"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Tatlı",
+    "cuisine": "Türk Mutfağı",
+    "name": "Künefe",
+    "description": "Kadayıf, uzayan peynir ve fıstıkla hazırlanan sıcak geleneksel tatlı.",
+    "price": 360,
+    "allergens": [
+      "Gluten",
+      "Süt ürünü"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Tatlı",
+    "cuisine": "Türk Mutfağı",
+    "name": "Fırın Sütlaç",
+    "description": "Fırında hafifçe kızartılmış, sütlü ve pirinçli geleneksel tatlı.",
+    "price": 220,
+    "allergens": [
+      "Süt ürünü"
+    ],
+    "tags": []
+  },
+  {
+    "category": "İçecek",
+    "cuisine": "Türk Mutfağı",
+    "name": "Türk Çayı",
+    "description": "İnce belli bardakta servis edilen taze demlenmiş siyah çay.",
+    "price": 60,
+    "allergens": [],
+    "tags": []
+  },
+  {
+    "category": "İçecek",
+    "cuisine": "Türk Mutfağı",
+    "name": "Şalgam",
+    "description": "Geleneksel baharatlı ve fermente şalgam suyu.",
+    "price": 70,
+    "allergens": [],
+    "tags": []
+  },
+  {
+    "category": "İçecek",
+    "cuisine": "Türk Mutfağı",
+    "name": "Ayran",
+    "description": "Yoğurt, su ve tuzla hazırlanan serinletici geleneksel içecek.",
+    "price": 75,
+    "allergens": [
+      "Süt ürünü"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Başlangıç",
+    "cuisine": "İtalyan Mutfağı",
+    "name": "Bruschetta",
+    "description": "Kıtır ekmek üzerinde domates, fesleğen ve peynirle hazırlanan İtalyan başlangıcı.",
+    "price": 260,
+    "allergens": [
+      "Gluten",
+      "Süt ürünü"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Başlangıç",
+    "cuisine": "İtalyan Mutfağı",
+    "name": "Minestrone Çorbası",
+    "description": "Mevsim sebzeleri, fasulye ve küçük makarnayla hazırlanan geleneksel İtalyan çorbası.",
+    "price": 220,
+    "allergens": [
+      "Gluten"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Ana Yemek",
+    "cuisine": "İtalyan Mutfağı",
+    "name": "Penne Arrabbiata",
+    "description": "Acılı domates sosu, sarımsak ve fesleğen ile hazırlanan penne makarna.",
+    "price": 430,
+    "allergens": [
+      "Gluten"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Ana Yemek",
+    "cuisine": "İtalyan Mutfağı",
+    "name": "Mantarlı Risotto",
+    "description": "Parmesan ve mantarlarla kremamsı kıvamda hazırlanan İtalyan risottosu.",
+    "price": 550,
+    "allergens": [
+      "Süt ürünü"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Tatlı",
+    "cuisine": "İtalyan Mutfağı",
+    "name": "Tiramisu",
+    "description": "Kahveyle ıslatılmış kedi dili bisküvisi ve mascarpone kremasıyla hazırlanan tatlı.",
+    "price": 280,
+    "allergens": [
+      "Süt ürünü",
+      "Yumurta"
+    ],
+    "tags": []
+  },
+  {
+    "category": "Tatlı",
+    "cuisine": "İtalyan Mutfağı",
+    "name": "Panna Cotta",
+    "description": "Vanilyalı İtalyan sütlü tatlısı, kırmızı meyve sosu eşliğinde servis edilir.",
+    "price": 260,
+    "allergens": [
+      "Süt ürünü"
+    ],
+    "tags": []
+  }
+]

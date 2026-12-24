@@ -49,6 +49,12 @@ CREATE TABLE IF NOT EXISTS products (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS product_images (
+  product_id INTEGER PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
+  content_type VARCHAR(30) NOT NULL CHECK (content_type IN ('image/jpeg', 'image/png', 'image/webp')),
+  content BYTEA NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS allergens (
   id SERIAL PRIMARY KEY,
   name VARCHAR(80) NOT NULL UNIQUE

@@ -18,6 +18,47 @@
     admin: routes.admin,
   };
 
+  let csrfPromise = null;
+
+  function getCsrfToken() {
+    if (!csrfPromise) {
+      csrfPromise = fetch("/api/auth/csrf", { cache: "no-store" })
+        .then(async (response) => {
+          if (!response.ok) throw new Error("Güvenlik doğrulaması alınamadı.");
+          return (await response.json()).csrfToken;
+        })
+        .catch((error) => {
+          csrfPromise = null;
+          throw error;
+        });
+    }
+    return csrfPromise;
+  }
+
+  async function apiFetch(url, options = {}) {
+    const method = (options.method || "GET").toUpperCase();
+    if (["GET", "HEAD", "OPTIONS"].includes(method)) return fetch(url, options);
+
+    const headers = new Headers(options.headers);
+    async function send() {
+      headers.set("X-CSRF-Token", await getCsrfToken());
+      return fetch(url, { ...options, headers });
+    }
+
+    let response = await send();
+    if (response.status === 403) {
+      const data = await response.clone().json().catch(() => null);
+      if (data?.code === "CSRF_INVALID") {
+        csrfPromise = null;
+        response = await send();
+      }
+    }
+    if (response.ok && (url === "/api/auth/login" || url === "/api/auth/logout")) {
+      csrfPromise = null;
+    }
+    return response;
+  }
+
   function go(path, { replace = false } = {}) {
     const method = replace ? "replace" : "assign";
     window.location[method](path);
@@ -106,7 +147,7 @@
     }
 
     try {
-      const response = await fetch("/api/auth/logout", { method: "POST" });
+      const response = await apiFetch("/api/auth/logout", { method: "POST" });
       if (!response.ok) {
         throw new Error("Çıkış yapılamadı.");
       }
@@ -128,6 +169,7 @@
 
   window.MenuMindRouter = {
     routes,
+    apiFetch,
     go,
     dashboardFor,
     getCurrentUser,

@@ -75,7 +75,7 @@ async function syncCustomerAccess() {
   }
 
   try {
-    const response = await fetch(
+    const response = await MenuMindRouter.apiFetch(
       `/api/tables/qr/${encodeURIComponent(tableToken)}/orders`
     );
     const data = await response.json();
@@ -148,7 +148,6 @@ const productImages = {
   "Mantarlı Risotto": "assets/images/menu/mantarlı-risotto.webp",
   Tiramisu: "assets/images/menu/tiramisu.webp",
   "Panna Cotta": "assets/images/menu/panna-cotta.jpg",
-  default: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85",
 };
 
 function escapeHtml(text) {
@@ -217,13 +216,18 @@ function createProductCards(products) {
 
   return products
     .map((item) => {
-      const image = productImages[item.name] || productImages.default;
+      const image = item.image_url || (Object.hasOwn(productImages, item.name) ? productImages[item.name] : null);
       const isDiscounted = Number(item.original_price) > Number(item.price);
       const isDrink = item.category === "İçecek";
-      const imageHtml = `
+      const imageHtml = !image ? "" : isDrink ? `
+        <div class="menu-card-drink-frame">
+          <img class="menu-card-drink-backdrop" src="${escapeHtml(image)}" alt="" loading="lazy" />
+          <img class="menu-card-drink-image" src="${escapeHtml(image)}" alt="${escapeHtml(item.name)}" loading="lazy" />
+        </div>
+      ` : `
         <img
-          class="${isDrink ? "menu-card-drink-image" : "menu-card-image"}"
-          src="${image}"
+          class="menu-card-image"
+          src="${escapeHtml(image)}"
           alt="${escapeHtml(item.name)}"
           loading="lazy"
         />
@@ -234,21 +238,16 @@ function createProductCards(products) {
 
       return `
         <article class="menu-card">
-          ${isDrink ? `
-            <div class="menu-card-drink-frame">
-              <img class="menu-card-drink-backdrop" src="${image}" alt="" loading="lazy" />
-              ${imageHtml}
-            </div>
-          ` : imageHtml}
+          ${imageHtml}
           <p class="menu-card-category">
             ${escapeHtml(item.cuisine)} · ${escapeHtml(item.category)}
           </p>
 
           <h3>${escapeHtml(item.name)}</h3>
 
-          <p class="menu-card-description">
-            ${escapeHtml(item.description)}
-          </p>
+          ${item.description?.trim() ? `
+            <p class="menu-card-description">${escapeHtml(item.description)}</p>
+          ` : ""}
 
           <p class="menu-card-allergen">
             ${escapeHtml(allergens)}
@@ -365,7 +364,7 @@ async function loadMenu(cuisineName = "") {
       ? `/api/menu?cuisine=${encodeURIComponent(cuisineName)}`
       : "/api/menu";
 
-    const response = await fetch(url);
+    const response = await MenuMindRouter.apiFetch(url);
     const products = await response.json();
 
     if (!response.ok) {
@@ -411,7 +410,7 @@ async function sendChatMessage(message) {
   chatInput.value = "";
 
   try {
-    const response = await fetch("/api/chat", {
+    const response = await MenuMindRouter.apiFetch("/api/chat", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -439,7 +438,7 @@ async function sendChatMessage(message) {
 
 async function loadCuisines() {
   try {
-    const response = await fetch("/api/cuisines");
+    const response = await MenuMindRouter.apiFetch("/api/cuisines");
     const cuisines = await response.json();
 
     if (!response.ok) {
@@ -615,7 +614,7 @@ async function initializeTableSession() {
   }
 
   try {
-    const response = await fetch(
+    const response = await MenuMindRouter.apiFetch(
       `/api/tables/qr/${encodeURIComponent(tableToken)}`
     );
 
@@ -659,7 +658,7 @@ async function submitOrder() {
   submitOrderButton.textContent = "Sipariş gönderiliyor...";
 
   try {
-    const response = await fetch("/api/orders", {
+    const response = await MenuMindRouter.apiFetch("/api/orders", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -799,7 +798,7 @@ syncStaffNavigation();
     paymentForm.hidden = true;
 
     try {
-      const response = await fetch(`/api/tables/qr/${tableToken}/bill`);
+      const response = await MenuMindRouter.apiFetch(`/api/tables/qr/${tableToken}/bill`);
       const data = await response.json();
 
       if (!response.ok) {
@@ -884,7 +883,7 @@ syncStaffNavigation();
     }
 
     try {
-      const response = await fetch(
+      const response = await MenuMindRouter.apiFetch(
         `/api/tables/qr/${tableToken}/request-bill`,
         {
           method: "POST",
@@ -926,7 +925,7 @@ syncStaffNavigation();
     paymentSubmit.textContent = "Ödeme işleniyor...";
 
     try {
-      const response = await fetch(
+      const response = await MenuMindRouter.apiFetch(
         `/api/tables/qr/${tableToken}/demo-payment`,
         {
           method: "POST",
@@ -1125,7 +1124,7 @@ syncStaffNavigation();
     refreshTrackingButton.disabled = true;
 
     try {
-      const response = await fetch(
+      const response = await MenuMindRouter.apiFetch(
         `/api/tables/qr/${encodeURIComponent(tableToken)}/orders`
       );
       const data = await response.json();
